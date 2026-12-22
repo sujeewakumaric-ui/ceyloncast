@@ -1,0 +1,1053 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#0d111a" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <title>CeylonCast — Live TV & Sports</title>
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] },
+          colors: {
+            surface: { 950: '#07090e', 900: '#0d111a', 850: '#121826', 800: '#182032', 700: '#243047' },
+            live: { 500: '#ff2e55', 600: '#e11d48' }
+          }
+        }
+      }
+    };
+  </script>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script src="https://cdn.jsdelivr.net/npm/hls.js@1.5.13/dist/hls.min.js"></script>
+
+  <style>
+    * { -webkit-tap-highlight-color: transparent; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #0d111a; }
+    ::-webkit-scrollbar-thumb { background: #243047; border-radius: 9999px; }
+    @keyframes livePulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.4; transform: scale(0.9); } }
+    .live-dot { animation: livePulse 1.5s ease-in-out infinite; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+    .spinner { animation: spin 0.8s linear infinite; }
+    .no-scrollbar::-webkit-scrollbar { display: none; }
+    .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+    .ad-slot:empty { display: none; }
+
+    /* Compact single-line banners on mobile & desktop */
+    .ad-slot:not(.ad-slot-footer-large) a,
+    .ad-slot:not(.ad-slot-footer-large) > div,
+    .ad-slot:not(.ad-slot-footer-large) iframe {
+      max-height: 40px !important;
+      min-height: 36px !important;
+      height: 38px !important;
+      overflow: hidden !important;
+    }
+    .ad-slot:not(.ad-slot-footer-large) a {
+      padding: 4px 10px !important;
+      white-space: nowrap !important;
+    }
+
+    /* Large footer partner ad slot (auto-rendered script unit) */
+    .ad-slot-footer-large {
+      min-height: 110px;
+      max-height: 220px;
+      overflow: hidden;
+      background: rgba(13, 17, 26, 0.85);
+      border: 1px solid rgba(51, 65, 85, 0.8);
+    }
+    @media (min-width: 640px) {
+      .ad-slot-footer-large {
+        min-height: 150px;
+      }
+    }
+    .ad-slot-footer-large iframe,
+    .ad-slot-footer-large > div {
+      width: 100% !important;
+      min-height: 110px;
+    }
+
+    /* Smooth horizontal drag/touch scroll for category pills */
+    #categoryPills {
+      touch-action: pan-x;
+      -webkit-overflow-scrolling: touch;
+      cursor: grab;
+      user-select: none;
+    }
+    #categoryPills.dragging {
+      cursor: grabbing;
+      scroll-behavior: auto;
+    }
+
+    .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
+    .safe-top { padding-top: env(safe-area-inset-top, 0px); }
+  </style>
+</head>
+<body class="bg-surface-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col pb-20 sm:pb-0">
+
+  <!-- HEADER -->
+  <header class="sticky top-0 z-40 bg-surface-900/95 backdrop-blur-md border-b border-slate-800/80 safe-top">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 h-14 sm:h-16 flex items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2 shrink-0 cursor-pointer" onclick="resetFilters()">
+        <div class="w-8 h-8 sm:w-10 sm:h-10 rounded-xl bg-gradient-to-br from-rose-500 via-orange-500 to-amber-500 flex items-center justify-center shadow-lg shadow-rose-500/20">
+          <svg class="w-4 h-4 sm:w-5 sm:h-5 text-white" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <rect x="2" y="7" width="20" height="14" rx="2.5"></rect>
+            <path d="M17 2l-5 5-5-5" stroke-linecap="round" stroke-linejoin="round"></path>
+            <polygon points="10,11 15,14 10,17" fill="currentColor" stroke="none"></polygon>
+          </svg>
+        </div>
+        <div class="leading-tight">
+          <h1 class="text-sm sm:text-lg font-extrabold tracking-tight text-white">Ceylon<span class="text-live-500">Cast</span></h1>
+          <p class="hidden sm:block text-[10px] font-semibold text-slate-400 tracking-wider uppercase">Live Channels & Events</p>
+        </div>
+      </div>
+
+      <div class="flex-1 max-w-md">
+        <div class="relative">
+          <svg class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+            <circle cx="11" cy="11" r="8"></circle>
+            <path d="M21 21l-4.35-4.35" stroke-linecap="round"></path>
+          </svg>
+          <input id="searchInput" type="search" placeholder="Search channels..." class="w-full bg-surface-850 border border-slate-700/70 rounded-xl pl-9 pr-8 py-1.5 sm:py-2 text-sm text-slate-100 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-rose-500/60 focus:border-rose-500 transition" />
+          <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-white p-1" aria-label="Clear search">✕</button>
+        </div>
+      </div>
+
+      <button id="adminAddBtn" onclick="openModal()" class="hidden shrink-0 inline-flex items-center gap-1 bg-rose-600 hover:bg-rose-500 active:scale-95 text-white text-xs font-semibold px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl shadow-lg shadow-rose-600/20 transition">
+        <span>+</span>
+        <span class="hidden md:inline">Admin</span>
+      </button>
+    </div>
+  </header>
+
+  <!-- MAIN -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-3 sm:py-5 space-y-4 sm:space-y-6">
+
+    <div id="ad-top-banner" class="ad-slot w-full rounded-xl overflow-hidden flex items-center justify-center"></div>
+
+    <!-- PLAYER -->
+    <section id="playerSection" class="hidden sticky top-14 sm:static z-30 bg-surface-900 border border-slate-800/90 rounded-2xl overflow-hidden shadow-2xl">
+      <div id="playerContainer" class="relative w-full aspect-video bg-black">
+        <video id="videoPlayer" class="w-full h-full object-contain bg-black" controls playsinline autoplay></video>
+
+        <div id="loadingOverlay" class="hidden absolute inset-0 bg-surface-950/85 backdrop-blur-sm flex flex-col items-center justify-center gap-2.5 z-20">
+          <div class="w-9 h-9 sm:w-11 sm:h-11 rounded-full border-4 border-slate-700 border-t-rose-500 spinner"></div>
+          <p id="loadingText" class="text-xs sm:text-sm font-medium text-slate-200">Connecting...</p>
+        </div>
+
+        <div id="errorOverlay" class="hidden absolute inset-0 bg-surface-950/95 backdrop-blur-sm flex flex-col items-center justify-center text-center p-4 z-30">
+          <h3 class="text-sm sm:text-lg font-bold text-white mb-1">Stream Unavailable</h3>
+          <p id="errorMessage" class="text-[11px] sm:text-sm text-slate-400 max-w-md mb-3">Open in a browser tab, VLC, or copy the stream URL.</p>
+          <div class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+            <button onclick="openCurrentStreamInTab()" class="bg-sky-600 text-white text-xs font-semibold px-3 py-2 rounded-xl">Open Tab</button>
+            <a id="errAndroidVlc" href="#" class="bg-rose-600 text-white text-xs font-semibold px-3 py-2 rounded-xl">Android VLC</a>
+            <a id="errIosVlc" href="#" class="bg-amber-600 text-white text-xs font-semibold px-3 py-2 rounded-xl">iPhone VLC</a>
+            <button onclick="copyCurrentStreamUrl()" class="bg-emerald-600 text-white text-xs font-semibold px-3 py-2 rounded-xl">Copy URL</button>
+            <a id="errAdsterraLink" href="#" target="_blank" rel="noopener noreferrer sponsored" class="hidden bg-indigo-600 text-white text-xs font-semibold px-3 py-2 rounded-xl">Sponsor</a>
+            <button onclick="retryCurrentStream()" class="bg-surface-800 border border-slate-700 text-slate-200 text-xs font-semibold px-3 py-2 rounded-xl">Retry</button>
+            <button onclick="closePlayer()" class="bg-surface-800 border border-slate-700 text-slate-300 text-xs px-3 py-2 rounded-xl">Close</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="p-3 sm:p-4 flex flex-col gap-2.5 border-t border-slate-800/80">
+        <div class="flex items-center justify-between gap-2.5">
+          <div class="flex items-center gap-2.5 min-w-0">
+            <div id="nowPlayingAvatar" class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-surface-800 border border-slate-700/70 flex items-center justify-center shrink-0 overflow-hidden text-xs font-bold text-rose-400">TV</div>
+            <div class="min-w-0">
+              <div class="flex items-center gap-1.5">
+                <h2 id="nowPlayingName" class="text-sm sm:text-lg font-bold text-white truncate">Channel Name</h2>
+                <span id="liveBadge" class="shrink-0 inline-flex items-center gap-1 bg-live-500/15 text-live-500 border border-live-500/30 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded-full">
+                  <span class="w-1.5 h-1.5 rounded-full bg-live-500 live-dot"></span>LIVE
+                </span>
+              </div>
+              <div class="flex items-center gap-1.5 mt-0.5">
+                <span id="nowPlayingCategory" class="text-[11px] font-medium text-slate-300 bg-surface-800 px-1.5 py-0.5 rounded">Category</span>
+                <span id="nowPlayingStatus" class="text-[11px] text-slate-400 truncate">Connecting...</span>
+              </div>
+            </div>
+          </div>
+          <button onclick="closePlayer()" title="Close Player" class="shrink-0 bg-surface-800 hover:bg-rose-600/20 border border-slate-700/80 text-slate-300 text-xs font-semibold w-8 h-8 rounded-xl flex items-center justify-center">✕</button>
+        </div>
+
+        <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+          <button onclick="openCurrentStreamInTab()" class="shrink-0 bg-sky-600 active:scale-95 text-white text-xs font-semibold px-3 py-2 rounded-xl transition">Open Tab</button>
+          <a id="barAndroidVlc" href="#" class="shrink-0 bg-rose-600 active:scale-95 text-white text-xs font-semibold px-3 py-2 rounded-xl transition">Android VLC</a>
+          <a id="barIosVlc" href="#" class="shrink-0 bg-amber-600 active:scale-95 text-white text-xs font-semibold px-3 py-2 rounded-xl transition">iPhone VLC</a>
+          <button onclick="copyCurrentStreamUrl()" class="shrink-0 bg-emerald-600 active:scale-95 text-white text-xs font-semibold px-3 py-2 rounded-xl transition">Copy URL</button>
+          <a id="barAdsterraLink" href="#" target="_blank" rel="noopener noreferrer sponsored" class="hidden shrink-0 bg-indigo-600 active:scale-95 text-white text-xs font-semibold px-3 py-2 rounded-xl transition">Sponsor</a>
+          <button id="favoriteToggleBtn" onclick="toggleCurrentFavorite()" class="shrink-0 inline-flex items-center gap-1 bg-surface-800 border border-slate-700/80 text-slate-200 text-xs font-semibold px-3 py-2 rounded-xl">
+            <svg id="favoriteToggleIcon" class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" stroke-linejoin="round"></path>
+            </svg>
+            <span id="favoriteToggleText">Save</span>
+          </button>
+          <button onclick="retryCurrentStream()" class="shrink-0 bg-surface-800 border border-slate-700/80 text-slate-200 text-xs font-semibold px-3 py-2 rounded-xl">Retry</button>
+          <button onclick="toggleFullscreen()" class="shrink-0 bg-surface-800 border border-slate-700/80 text-slate-200 text-xs font-semibold px-3 py-2 rounded-xl">Full</button>
+          <a id="barDirectLink" href="#" target="_blank" rel="noopener noreferrer" class="shrink-0 bg-surface-800 border border-slate-700/80 text-slate-200 text-xs font-semibold px-3 py-2 rounded-xl">Direct</a>
+        </div>
+      </div>
+    </section>
+
+    <div id="ad-below-player" class="ad-slot w-full rounded-xl overflow-hidden flex items-center justify-center"></div>
+
+<!-- LIVE CRICKET & EVENTS (HIGHLIGHTED) -->
+    <section id="cricketEventsSection" class="relative rounded-2xl p-[1.5px] bg-gradient-to-r from-rose-500 via-amber-500 to-rose-600 shadow-lg shadow-rose-600/20">
+      <div class="bg-surface-900 rounded-[15px] p-3.5 sm:p-4 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 text-[10px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-rose-500/20 text-rose-300 border border-rose-500/40">
+              <span class="w-1.5 h-1.5 rounded-full bg-live-500 live-dot"></span>
+              LIVE CRICKET
+            </span>
+            <h2 class="text-sm sm:text-lg font-extrabold text-white">Live Cricket &amp; Events</h2>
+          </div>
+          <span class="text-[11px] font-semibold text-amber-300">Fast Mirrors • New Tab</span>
+        </div>
+
+        <div id="cricketEventsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
+          <div class="sm:col-span-2 lg:col-span-3 bg-gradient-to-br from-rose-950/50 via-surface-850 to-amber-950/30 border border-rose-500/35 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div class="space-y-1 min-w-0">
+              <div class="flex items-center gap-2">
+                <h3 class="text-sm sm:text-base font-extrabold text-white truncate">🏏 Live Cricket Hub</h3>
+                <span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/30 shrink-0">HOT</span>
+              </div>
+              <p class="text-[11px] sm:text-xs text-slate-300">International &amp; SL matches — opens in a clean external tab if a stream is geo-blocked.</p>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <a
+                href="https://smartcric.ch/"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-1.5 text-xs font-bold px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-95 text-white shadow-md shadow-rose-600/30 transition"
+              >
+                <span>▶ Watch Smartcric</span>
+              </a>
+              <a
+                href="https://livecricketsl.cc.nf/events/"
+                target="_blank"
+                rel="noopener noreferrer"
+                class="inline-flex items-center gap-1.5 text-xs font-semibold px-3.5 py-2 rounded-xl bg-surface-900 hover:bg-surface-800 border border-amber-400/40 text-amber-200 active:scale-95 transition"
+              >
+                <span>Events Portal</span>
+              </a>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- QUICK SYNC & CATEGORY PILLS -->
+    <section class="space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex items-center gap-2 flex-wrap">
+          <h2 class="text-base sm:text-xl font-bold text-white">Live Channels</h2>
+          <span id="channelCount" class="text-[11px] font-bold bg-surface-800 border border-slate-700/60 text-slate-300 px-2 py-0.5 rounded-full">0</span>
+          <span id="syncStatusText" class="text-[11px] text-slate-400"></span>
+        </div>
+
+        <div class="flex flex-wrap items-center justify-end gap-1.5">
+          <button onclick="syncAllSriLankaSources(false)" class="shrink-0 bg-surface-850 hover:bg-surface-800 border border-slate-700/70 text-slate-200 text-[11px] sm:text-xs font-semibold px-2.5 py-1.5 rounded-lg">🇱🇰 Sri Lanka</button>
+          <button onclick="syncCategoryPlaylist('Sports')" class="shrink-0 bg-surface-850 hover:bg-surface-800 border border-slate-700/70 text-slate-200 text-[11px] sm:text-xs font-semibold px-2.5 py-1.5 rounded-lg">⚽ Sports (538)</button>
+          <button onclick="syncCategoryPlaylist('News')" class="shrink-0 bg-surface-850 hover:bg-surface-800 border border-slate-700/70 text-slate-200 text-[11px] sm:text-xs font-semibold px-2.5 py-1.5 rounded-lg">📰 News (1087)</button>
+          <button onclick="syncCategoryPlaylist('Movies')" class="shrink-0 bg-surface-850 hover:bg-surface-800 border border-slate-700/70 text-slate-200 text-[11px] sm:text-xs font-semibold px-2.5 py-1.5 rounded-lg">🎬 Movies (777)</button>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5">
+        <button type="button" onclick="scrollCategories(-260)" aria-label="Scroll categories left" class="shrink-0 w-8 h-8 rounded-xl bg-surface-900 border border-slate-800 text-slate-300 hover:text-white flex items-center justify-center text-xs">‹</button>
+        <div id="categoryPills" class="flex-1 flex items-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar pb-0.5"></div>
+        <button type="button" onclick="scrollCategories(260)" aria-label="Scroll categories right" class="shrink-0 w-8 h-8 rounded-xl bg-surface-900 border border-slate-800 text-slate-300 hover:text-white flex items-center justify-center text-xs">›</button>
+      </div>
+    </section>
+
+    <!-- CHANNEL GRID -->
+    <section>
+      <div id="channelGrid" class="grid grid-cols-2 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-2.5 sm:gap-4"></div>
+      <div id="emptyState" class="hidden text-center py-14 px-4 bg-surface-900/50 border border-slate-800/80 rounded-2xl">
+        <h3 class="text-sm sm:text-base font-bold text-white mb-1">No channels found</h3>
+        <p id="emptyStateHint" class="text-xs text-slate-400">Switch categories, sync Sri Lanka/Sports, or clear your search.</p>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- FOOTER -->
+  <footer class="border-t border-slate-800/80 bg-surface-900/60 mt-6">
+    <div class="max-w-7xl mx-auto px-3 sm:px-6 pt-3 space-y-3">
+      <div id="ad-footer-banner" class="ad-slot ad-slot-footer-large w-full rounded-xl flex items-center justify-center p-2"></div>
+      <div class="pb-4 flex flex-col sm:flex-row items-center justify-between gap-1 text-[11px] sm:text-xs text-slate-500">
+        <p><strong class="text-slate-300">CeylonCast</strong> — Mobile Live Streaming Portal</p>
+        <p>HLS (.m3u8) & public IPTV (.m3u)</p>
+      </div>
+    </div>
+  </footer>
+
+  <!-- MOBILE BOTTOM NAV -->
+  <nav class="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-surface-900/95 backdrop-blur-md border-t border-slate-800/90 safe-bottom">
+    <div class="grid grid-cols-5 h-14 text-[10px] font-semibold">
+      <button onclick="setCategory('All'); window.scrollTo({top:0, behavior:'smooth'})" id="nav-All" class="flex flex-col items-center justify-center gap-0.5 text-rose-500"><span>All</span></button>
+      <button onclick="setCategory('Sri Lanka')" id="nav-Sri Lanka" class="flex flex-col items-center justify-center gap-0.5 text-slate-400"><span>🇱🇰 LK</span></button>
+      <button onclick="setCategory('Sports')" id="nav-Sports" class="flex flex-col items-center justify-center gap-0.5 text-slate-400"><span>⚽ Sports</span></button>
+      <button onclick="setCategory('Favorites')" id="nav-Favorites" class="flex flex-col items-center justify-center gap-0.5 text-slate-400"><span>♥ Saved</span></button>
+      <button onclick="window.scrollTo({top:0, behavior:'smooth'})" class="flex flex-col items-center justify-center gap-0.5 text-slate-400"><span>↑ Top</span></button>
+    </div>
+  </nav>
+
+  <!-- ADMIN MODAL (#admin) -->
+  <div id="m3uModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+    <div class="bg-surface-900 border border-slate-700/80 rounded-2xl w-full max-w-lg shadow-2xl overflow-hidden flex flex-col max-h-[90vh]">
+      <div class="px-5 py-4 border-b border-slate-800 flex items-center justify-between">
+        <h3 class="text-base font-bold text-white">Admin — Streams & Delete</h3>
+        <button onclick="closeModal()" class="text-slate-400 hover:text-white p-1">✕</button>
+      </div>
+      <div class="flex border-b border-slate-800 px-5 pt-2 gap-4 text-xs sm:text-sm font-semibold">
+        <button id="tabBtnUrl" onclick="switchModalTab('url')" class="pb-2.5 border-b-2 border-rose-500 text-white">M3U URL / File</button>
+        <button id="tabBtnSingle" onclick="switchModalTab('single')" class="pb-2.5 border-b-2 border-transparent text-slate-400">Direct .m3u8</button>
+        <button id="tabBtnManage" onclick="switchModalTab('manage')" class="pb-2.5 border-b-2 border-transparent text-slate-400">Delete Dead</button>
+      </div>
+      <div class="p-5 overflow-y-auto space-y-4">
+        <div id="tabContentUrl" class="space-y-4">
+          <div class="flex gap-2">
+            <input id="m3uUrlInput" type="url" placeholder="https://example.com/playlist.m3u" class="flex-1 bg-surface-850 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
+            <button onclick="handleLoadM3uUrl()" class="bg-rose-600 text-white text-xs font-semibold px-4 py-2.5 rounded-xl">Load</button>
+          </div>
+          <label class="flex flex-col items-center justify-center w-full h-24 border-2 border-dashed border-slate-700 rounded-xl bg-surface-850/60 cursor-pointer">
+            <span class="text-xs font-semibold text-slate-300">Select local .m3u / .m3u8 file</span>
+            <input id="m3uFileInput" type="file" accept=".m3u,.m3u8,.txt" class="hidden" onchange="handleLocalM3uFile(event)" />
+          </label>
+        </div>
+
+        <div id="tabContentSingle" class="hidden space-y-3">
+          <input id="singleNameInput" type="text" placeholder="Channel Name" class="w-full bg-surface-850 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
+          <input id="singleUrlInput" type="url" placeholder="https://example.com/live/index.m3u8" class="w-full bg-surface-850 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
+          <select id="singleCategoryInput" class="w-full bg-surface-850 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white"></select>
+          <button onclick="handleAddSingleStream()" class="w-full bg-rose-600 text-white text-sm font-semibold py-2.5 rounded-xl">Save & Watch</button>
+        </div>
+
+        <div id="tabContentManage" class="hidden space-y-3">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <span id="deletedCountLabel" class="text-xs text-slate-400">Deleted: 0</span>
+            <div class="flex gap-1.5">
+              <button id="checkDeadBtn" onclick="checkAndDeleteDeadStreams()" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-rose-600 text-white">Auto-Delete Dead</button>
+              <button onclick="restoreDeletedChannels()" class="text-xs font-semibold px-2.5 py-1.5 rounded-lg bg-surface-800 border border-slate-700 text-slate-200">Restore</button>
+            </div>
+          </div>
+          <input id="adminManageSearch" type="search" oninput="renderAdminManageList()" placeholder="Filter channels to delete..." class="w-full bg-surface-850 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+          <div id="adminManageList" class="space-y-1.5 max-h-60 overflow-y-auto"></div>
+        </div>
+
+        <p id="modalStatus" class="hidden text-xs font-medium rounded-xl px-3 py-2"></p>
+      </div>
+    </div>
+  </div>
+
+  <div id="toast" class="hidden fixed bottom-16 sm:bottom-5 left-1/2 -translate-x-1/2 z-50 bg-surface-800 border border-slate-700 text-white text-xs font-medium px-4 py-2 rounded-xl shadow-2xl whitespace-nowrap"></div>
+
+  <script>
+    const TELEGRAM_CHANNEL_URL = 'https://t.me/CeylonCast';
+
+    const ADSTERRA_CONFIG = {
+      enabled: true,
+      directLink: 'https://asiafilm.org/4/34c2c47a197a66ee024ac627b5e84ade',
+      footerScriptSrc: 'https://bicea.org/21/6d37abe896a47b7edb41696fc4984a8f',
+      footerContainerId: 'container-6d37abe896a47b7edb41696fc4984a8f',
+      banners: {
+        top: { mode: 'telegram', title: 'Join CeylonCast Telegram', cta: 'Join' },
+        belowPlayer: { mode: 'telegram', title: 'Join CeylonCast Telegram', cta: 'Join' },
+        footer: { mode: 'script', title: 'Partner Offer', cta: 'Open' }
+      }
+    };
+
+    const CATEGORY_PLAYLISTS = {
+      Animation: 'https://iptv-org.github.io/iptv/categories/animation.m3u',
+      Auto: 'https://iptv-org.github.io/iptv/categories/auto.m3u',
+      Business: 'https://iptv-org.github.io/iptv/categories/business.m3u',
+      Classic: 'https://iptv-org.github.io/iptv/categories/classic.m3u',
+      Comedy: 'https://iptv-org.github.io/iptv/categories/comedy.m3u',
+      Cooking: 'https://iptv-org.github.io/iptv/categories/cooking.m3u',
+      Culture: 'https://iptv-org.github.io/iptv/categories/culture.m3u',
+      Documentary: 'https://iptv-org.github.io/iptv/categories/documentary.m3u',
+      Education: 'https://iptv-org.github.io/iptv/categories/education.m3u',
+      Entertainment: 'https://iptv-org.github.io/iptv/categories/entertainment.m3u',
+      Family: 'https://iptv-org.github.io/iptv/categories/family.m3u',
+      General: 'https://iptv-org.github.io/iptv/categories/general.m3u',
+      Interactive: 'https://iptv-org.github.io/iptv/categories/interactive.m3u',
+      Kids: 'https://iptv-org.github.io/iptv/categories/kids.m3u',
+      Legislative: 'https://iptv-org.github.io/iptv/categories/legislative.m3u',
+      Lifestyle: 'https://iptv-org.github.io/iptv/categories/lifestyle.m3u',
+      Movies: 'https://iptv-org.github.io/iptv/categories/movies.m3u',
+      Music: 'https://iptv-org.github.io/iptv/categories/music.m3u',
+      News: 'https://iptv-org.github.io/iptv/categories/news.m3u',
+      Outdoor: 'https://iptv-org.github.io/iptv/categories/outdoor.m3u',
+      Public: 'https://iptv-org.github.io/iptv/categories/public.m3u',
+      Relax: 'https://iptv-org.github.io/iptv/categories/relax.m3u',
+      Religious: 'https://iptv-org.github.io/iptv/categories/religious.m3u',
+      Science: 'https://iptv-org.github.io/iptv/categories/science.m3u',
+      Series: 'https://iptv-org.github.io/iptv/categories/series.m3u',
+      Shop: 'https://iptv-org.github.io/iptv/categories/shop.m3u',
+      Sports: 'https://iptv-org.github.io/iptv/categories/sports.m3u',
+      Travel: 'https://iptv-org.github.io/iptv/categories/travel.m3u',
+      Weather: 'https://iptv-org.github.io/iptv/categories/weather.m3u',
+      Undefined: 'https://iptv-org.github.io/iptv/categories/undefined.m3u'
+    };
+
+    const CATEGORY_COUNTS = {
+      Animation: 181, Auto: 34, Business: 80, Classic: 88, Comedy: 185, Cooking: 62,
+      Culture: 200, Documentary: 243, Education: 211, Entertainment: 920, Family: 62,
+      General: 2928, Interactive: 2, Kids: 454, Legislative: 178, Lifestyle: 160,
+      Movies: 777, Music: 773, News: 1087, Outdoor: 74, Public: 47, Relax: 14,
+      Religious: 841, Science: 24, Series: 471, Shop: 80, Sports: 538, Travel: 64,
+      Weather: 20, Undefined: 1399
+    };
+
+    const PLAYLIST_SOURCES = {
+      sriLanka: 'https://iptv-org.github.io/iptv/countries/lk.m3u',
+      sinhala: 'https://iptv-org.github.io/iptv/languages/sin.m3u',
+      sports: CATEGORY_PLAYLISTS.Sports,
+      news: CATEGORY_PLAYLISTS.News
+    };
+    const SRI_LANKA_PLAYLISTS = [PLAYLIST_SOURCES.sriLanka, PLAYLIST_SOURCES.sinhala];
+    const CORS_PROXIES = ['', 'https://api.allorigins.win/raw?url=', 'https://corsproxy.io/?'];
+    const STORAGE_FAVS = 'lankaview_favorites_v2';
+    const STORAGE_CUSTOM = 'lankaview_custom_channels_v2';
+    const STORAGE_DELETED = 'lankaview_deleted_urls_v1';
+    const CATEGORIES = ['All', 'Sri Lanka', ...Object.keys(CATEGORY_PLAYLISTS), 'Favorites'];
+
+    const DEFAULT_CHANNELS = [
+      { id: 'peotv-itn', name: 'ITN', category: 'Sri Lanka', url: 'https://str001.peotv.lk/ndrm/live/itn/master.m3u8', logo: '' },
+      { id: 'peotv-sirasa', name: 'Sirasa TV', category: 'Sri Lanka', url: 'https://str001.peotv.lk/ndrm/live/sirasa/master.m3u8', logo: '' },
+      { id: 'peotv-derana', name: 'TV Derana', category: 'Sri Lanka', url: 'https://str001.peotv.lk/ndrm/live/derana/master.m3u8', logo: '' },
+      { id: 'peotv-buddhist', name: 'Buddhist TV', category: 'Sri Lanka', url: 'https://str001.peotv.lk/ndrm/live/buddhist/master.m3u8', logo: '' },
+      { id: 'peotv-shakthi', name: 'Shakthi TV', category: 'Sri Lanka', url: 'https://str001.peotv.lk/ndrm/live/shakthi/master.m3u8', logo: '' },
+      { id: 'redbull-tv', name: 'Red Bull TV', category: 'Sports', url: 'https://rbmn-live.akamaized.net/hls/live/590964/BoRB-AT/master.m3u8', logo: '' },
+      { id: 'redbull-surf', name: 'Red Bull Surf', category: 'Sports', url: 'https://rbmn-live.akamaized.net/hls/live/590965/BoRB-AT/master.m3u8', logo: '' },
+      { id: 'fifa-plus-alt', name: 'FIFA+ Event Feed', category: 'Sports', url: 'https://a-live-hls.akamaized.net/hls/live/2036678/fifa/master.m3u8', logo: '' },
+      { id: 'aljazeera-en', name: 'Al Jazeera EN', category: 'News', url: 'https://live-hls-web-aje.getaj.net/AJE/01.m3u8', logo: '' },
+      { id: 'france24-en', name: 'France 24 EN', category: 'News', url: 'https://static.france24.com/live/F24_EN_HI_HLS/live_tv.m3u8', logo: '' },
+      { id: 'dw-news-en', name: 'DW News HD', category: 'News', url: 'https://dwamdstream102.akamaized.net/hls/live/2015525/dwstream102/index.m3u8', logo: '' },
+      { id: 'nasa-tv', name: 'NASA TV Live', category: 'Entertainment', url: 'https://ntv1.akamaized.net/hls/live/2014075/NASA-NTV1-HLS/master.m3u8', logo: '' },
+      { id: 'bloomberg-tv', name: 'Bloomberg TV', category: 'News', url: 'https://www.bloomberg.com/media-manifest/streams/us.m3u8', logo: '' }
+    ];
+
+    let channels = [], favorites = [], deletedUrls = new Set(), activeCategory = 'All', searchQuery = '', currentChannel = null, hlsInstance = null;
+    let suppressNextCategoryClick = false;
+    const syncedCategories = new Set();
+
+    const playerSection = document.getElementById('playerSection');
+    const playerContainer = document.getElementById('playerContainer');
+    const videoEl = document.getElementById('videoPlayer');
+    const loadingOverlay = document.getElementById('loadingOverlay');
+    const loadingText = document.getElementById('loadingText');
+    const errorOverlay = document.getElementById('errorOverlay');
+    const errorMessage = document.getElementById('errorMessage');
+    const nowPlayingAvatar = document.getElementById('nowPlayingAvatar');
+    const nowPlayingName = document.getElementById('nowPlayingName');
+    const nowPlayingCategory = document.getElementById('nowPlayingCategory');
+    const nowPlayingStatus = document.getElementById('nowPlayingStatus');
+    const liveBadge = document.getElementById('liveBadge');
+    const favoriteToggleIcon = document.getElementById('favoriteToggleIcon');
+    const favoriteToggleText = document.getElementById('favoriteToggleText');
+    const categoryPillsEl = document.getElementById('categoryPills');
+    const channelGridEl = document.getElementById('channelGrid');
+    const channelCountEl = document.getElementById('channelCount');
+    const syncStatusTextEl = document.getElementById('syncStatusText');
+    const emptyStateEl = document.getElementById('emptyState');
+    const emptyStateHintEl = document.getElementById('emptyStateHint');
+    const searchInput = document.getElementById('searchInput');
+    const clearSearchBtn = document.getElementById('clearSearchBtn');
+
+    function setSyncStatus(msg) { if (syncStatusTextEl) syncStatusTextEl.textContent = msg || ''; }
+
+    function populateAdminCategorySelect() {
+      const sel = document.getElementById('singleCategoryInput');
+      if (!sel) return;
+      sel.innerHTML = ['Sri Lanka', ...Object.keys(CATEGORY_PLAYLISTS)].map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+    }
+
+    function openTelegramClean(e) {
+      e.preventDefault();
+      e.stopPropagation();
+      if (typeof e.stopImmediatePropagation === 'function') e.stopImmediatePropagation();
+      const win = window.open(TELEGRAM_CHANNEL_URL, '_blank', 'noopener,noreferrer');
+      if (win) win.opener = null;
+      return false;
+    }
+
+    function mountFooterAdScript(el) {
+      const src = ADSTERRA_CONFIG.footerScriptSrc;
+      const containerId = ADSTERRA_CONFIG.footerContainerId;
+      if (!ADSTERRA_CONFIG.enabled || !/^https?:\/\//i.test(src)) { el.innerHTML = ''; return; }
+      if (el.dataset.scriptMounted === '1') return;
+      el.dataset.scriptMounted = '1';
+      el.innerHTML = `<div id="${escapeHtml(containerId)}" class="w-full min-h-[110px] sm:min-h-[150px] flex items-center justify-center"></div>`;
+      const s = document.createElement('script');
+      s.async = true;
+      s.setAttribute('fetchpriority', 'high');
+      s.setAttribute('data-cfasync', 'false');
+      s.src = src;
+      el.appendChild(s);
+    }
+
+    function renderBannerSlot(slotId, cfg) {
+      const el = document.getElementById(slotId);
+      if (!el) return;
+
+      if (slotId === 'ad-top-banner' || cfg?.mode === 'telegram') {
+        const label = ADSTERRA_CONFIG.banners.top?.title || 'Join CeylonCast Telegram';
+        const cta = ADSTERRA_CONFIG.banners.top?.cta || 'Join';
+        el.innerHTML = `<a href="${TELEGRAM_CHANNEL_URL}" target="_blank" rel="noopener noreferrer" data-no-ad="true" onclick="return openTelegramClean(event)" class="w-full h-[38px] px-2.5 py-1 bg-gradient-to-r from-sky-950/95 via-surface-900 to-indigo-950/85 border border-sky-500/35 rounded-xl flex items-center justify-between gap-2 overflow-hidden whitespace-nowrap"><div class="flex items-center gap-1.5 min-w-0"><span class="shrink-0 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-sky-500/20 text-sky-300 border border-sky-400/30">TG</span><span class="text-[11px] sm:text-xs font-semibold text-slate-100 truncate">${escapeHtml(label)}</span></div><span class="shrink-0 text-[10px] sm:text-[11px] font-bold bg-sky-600 text-white px-2 py-0.5 rounded-md whitespace-nowrap">${escapeHtml(cta)} →</span></a>`;
+        const link = el.querySelector('a[data-no-ad="true"]');
+        if (link) {
+          ['pointerdown', 'mousedown', 'touchstart', 'click'].forEach(evt => {
+            link.addEventListener(evt, (ev) => {
+              ev.stopPropagation();
+              if (typeof ev.stopImmediatePropagation === 'function') ev.stopImmediatePropagation();
+            }, true);
+          });
+        }
+        return;
+      }
+
+      if (slotId === 'ad-footer-banner' && cfg?.mode === 'script') {
+        mountFooterAdScript(el);
+        return;
+      }
+
+      if (!ADSTERRA_CONFIG.enabled || !/^https?:\/\//i.test(ADSTERRA_CONFIG.directLink)) { el.innerHTML = ''; return; }
+      el.innerHTML = `<a href="${escapeHtml(ADSTERRA_CONFIG.directLink)}" target="_blank" rel="noopener noreferrer sponsored" class="w-full h-[38px] px-2.5 py-1 bg-gradient-to-r from-indigo-950/90 via-surface-900 to-rose-950/80 border border-indigo-500/30 rounded-xl flex items-center justify-between gap-2 overflow-hidden whitespace-nowrap"><div class="flex items-center gap-1.5 min-w-0"><span class="shrink-0 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">AD</span><span class="text-[11px] sm:text-xs font-semibold text-slate-100 truncate">${escapeHtml(cfg?.title || 'Sponsor')}</span></div><span class="shrink-0 text-[10px] sm:text-[11px] font-bold bg-indigo-600 text-white px-2 py-0.5 rounded-md whitespace-nowrap">${escapeHtml(cfg?.cta || 'Open')} →</span></a>`;
+    }
+
+    function applyAdsterraLinks() {
+      const active = Boolean(ADSTERRA_CONFIG.enabled && /^https?:\/\//i.test(ADSTERRA_CONFIG.directLink));
+      ['errAdsterraLink', 'barAdsterraLink'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.href = active ? ADSTERRA_CONFIG.directLink : '#';
+        el.classList.toggle('hidden', !active);
+      });
+      renderBannerSlot('ad-top-banner', ADSTERRA_CONFIG.banners.top);
+      renderBannerSlot('ad-below-player', ADSTERRA_CONFIG.banners.belowPlayer);
+      renderBannerSlot('ad-footer-banner', ADSTERRA_CONFIG.banners.footer);
+    }
+
+    function isAdminMode() { return window.location.hash === '#admin'; }
+    function syncAdminAccess() {
+      const admin = isAdminMode();
+      document.getElementById('adminAddBtn').classList.toggle('hidden', !admin);
+      if (!admin) closeModal();
+      renderChannels();
+    }
+
+    function updateMobileLauncherLinks(url) {
+      const clean = url ? url.replace(/^https?:\/\//i, '') : '';
+      const scheme = url && /^https:\/\//i.test(url) ? 'https' : 'http';
+      const androidHref = url ? `intent://${clean}#Intent;scheme=${scheme};package=org.videolan.vlc;end` : '#';
+      const iosHref = url ? `vlc-x-callback://x-callback-url/stream?url=${encodeURIComponent(url)}` : '#';
+      ['errAndroidVlc', 'barAndroidVlc'].forEach(id => { const el = document.getElementById(id); if (el) el.href = androidHref; });
+      ['errIosVlc', 'barIosVlc'].forEach(id => { const el = document.getElementById(id); if (el) el.href = iosHref; });
+      const barDirect = document.getElementById('barDirectLink');
+      if (barDirect) { barDirect.href = url || '#'; barDirect.classList.toggle('hidden', !url); }
+      applyAdsterraLinks();
+    }
+
+    function openStreamUrlInTab(url) { if (!url) return showToast('No URL available'); window.open(url, '_blank', 'noopener,noreferrer'); }
+    function openCurrentStreamInTab() { if (!currentChannel?.url) return showToast('No URL available'); openStreamUrlInTab(currentChannel.url); }
+    async function copyCurrentStreamUrl() {
+      if (!currentChannel?.url) return showToast('No URL available');
+      try { await navigator.clipboard.writeText(currentChannel.url); showToast('URL copied for VLC'); } catch { showToast(currentChannel.url); }
+    }
+
+    function initCategoryDragScroll() {
+      if (!categoryPillsEl) return;
+      let isDown = false, startX = 0, scrollLeft = 0, moved = false;
+
+      categoryPillsEl.addEventListener('mousedown', (e) => {
+        isDown = true;
+        moved = false;
+        startX = e.pageX - categoryPillsEl.offsetLeft;
+        scrollLeft = categoryPillsEl.scrollLeft;
+        categoryPillsEl.classList.add('dragging');
+      });
+
+      window.addEventListener('mouseup', () => {
+        if (!isDown) return;
+        isDown = false;
+        categoryPillsEl.classList.remove('dragging');
+        if (moved) {
+          suppressNextCategoryClick = true;
+          setTimeout(() => { suppressNextCategoryClick = false; }, 60);
+        }
+      });
+
+      categoryPillsEl.addEventListener('mousemove', (e) => {
+        if (!isDown) return;
+        e.preventDefault();
+        const x = e.pageX - categoryPillsEl.offsetLeft;
+        const walk = (x - startX) * 1.4;
+        if (Math.abs(walk) > 6) moved = true;
+        categoryPillsEl.scrollLeft = scrollLeft - walk;
+      });
+    }
+
+    function scrollCategories(delta) {
+      if (!categoryPillsEl) return;
+      categoryPillsEl.scrollBy({ left: delta, behavior: 'smooth' });
+    }
+
+    function init() {
+      populateAdminCategorySelect();
+      applyAdsterraLinks();
+      loadStorage();
+      syncAdminAccess();
+      window.addEventListener('hashchange', syncAdminAccess);
+      renderCategoryPills();
+      initCategoryDragScroll();
+      renderChannels();
+
+      searchInput.addEventListener('input', (e) => {
+        searchQuery = e.target.value.trim().toLowerCase();
+        clearSearchBtn.classList.toggle('hidden', !searchQuery);
+        renderChannels();
+      });
+
+      videoEl.addEventListener('playing', () => { loadingOverlay.classList.add('hidden'); errorOverlay.classList.add('hidden'); liveBadge.classList.remove('hidden'); nowPlayingStatus.textContent = 'Live'; });
+      videoEl.addEventListener('waiting', () => { if (currentChannel) { loadingOverlay.classList.remove('hidden'); loadingText.textContent = 'Buffering...'; } });
+
+      syncAllSriLankaSources(true);
+      syncIptvPlaylist(CATEGORY_PLAYLISTS.Sports, 'Sports', true);
+    }
+
+    function loadStorage() {
+      try { favorites = JSON.parse(localStorage.getItem(STORAGE_FAVS) || '[]'); } catch { favorites = []; }
+      try { deletedUrls = new Set(JSON.parse(localStorage.getItem(STORAGE_DELETED) || '[]')); } catch { deletedUrls = new Set(); }
+      let custom = [];
+      try { custom = JSON.parse(localStorage.getItem(STORAGE_CUSTOM) || '[]'); } catch { custom = []; }
+      const seen = new Set();
+      channels = [...custom, ...DEFAULT_CHANNELS].filter(ch => ch && ch.url && !deletedUrls.has(ch.url) && !seen.has(ch.url) && seen.add(ch.url));
+    }
+
+    function saveFavorites() { try { localStorage.setItem(STORAGE_FAVS, JSON.stringify(favorites)); } catch {} }
+    function saveDeletedUrls() { try { localStorage.setItem(STORAGE_DELETED, JSON.stringify([...deletedUrls])); } catch {} }
+    function saveCustomChannel(ch) {
+      try {
+        const existing = JSON.parse(localStorage.getItem(STORAGE_CUSTOM) || '[]');
+        existing.unshift(ch);
+        localStorage.setItem(STORAGE_CUSTOM, JSON.stringify(existing.slice(0, 150)));
+      } catch {}
+    }
+
+    function deleteChannelById(id) {
+      if (!isAdminMode()) return;
+      const target = channels.find(c => c.id === id);
+      if (!target) return;
+      deletedUrls.add(target.url);
+      saveDeletedUrls();
+      channels = channels.filter(c => c.id !== id);
+      favorites = favorites.filter(f => f !== id);
+      saveFavorites();
+      if (currentChannel && currentChannel.id === id) closePlayer();
+      renderChannels();
+      renderAdminManageList();
+      showToast(`Deleted: ${target.name}`);
+    }
+
+    function restoreDeletedChannels() {
+      deletedUrls.clear();
+      saveDeletedUrls();
+      loadStorage();
+      syncAllSriLankaSources(true);
+      renderChannels();
+      renderAdminManageList();
+      showToast('Deleted channels restored');
+    }
+
+    async function checkAndDeleteDeadStreams() {
+      if (!isAdminMode()) return;
+      const btn = document.getElementById('checkDeadBtn');
+      const targetList = getFilteredChannels().slice(0, 40);
+      if (!targetList.length) return showToast('No channels to check');
+      btn.disabled = true;
+      let removed = 0, checked = 0;
+
+      for (const ch of targetList) {
+        checked++;
+        btn.textContent = `Checking ${checked}/${targetList.length}...`;
+        if (!/^https:\/\//i.test(ch.url)) continue;
+        const alive = await probeHlsOrStream(ch.url);
+        if (!alive) {
+          deletedUrls.add(ch.url);
+          removed++;
+        }
+      }
+      saveDeletedUrls();
+      channels = channels.filter(c => !deletedUrls.has(c.url));
+      btn.disabled = false;
+      btn.textContent = 'Auto-Delete Dead';
+      renderChannels();
+      renderAdminManageList();
+      showToast(`Removed ${removed} dead HTTPS streams`);
+    }
+
+    async function probeHlsOrStream(url) {
+      const ctrl = new AbortController();
+      const timer = setTimeout(() => ctrl.abort(), 4000);
+      try {
+        if (url.includes('.m3u8')) {
+          const res = await fetch(url, { cache: 'no-store', signal: ctrl.signal });
+          clearTimeout(timer);
+          if (!res.ok) return false;
+          const txt = await res.text();
+          return txt.includes('#EXTM3U') || txt.includes('#EXT-X-STREAM-INF');
+        }
+        await fetch(url, { mode: 'no-cors', cache: 'no-store', signal: ctrl.signal });
+        clearTimeout(timer);
+        return true;
+      } catch {
+        clearTimeout(timer);
+        return false;
+      }
+    }
+
+    function updateBottomNav() {
+      ['All', 'Sri Lanka', 'Sports', 'Favorites'].forEach(k => {
+        const el = document.getElementById(`nav-${k}`);
+        if (!el) return;
+        el.classList.toggle('text-rose-500', activeCategory === k);
+        el.classList.toggle('text-slate-400', activeCategory !== k);
+      });
+    }
+
+    function renderCategoryPills() {
+      categoryPillsEl.innerHTML = CATEGORIES.map(cat => {
+        const isActive = cat === activeCategory;
+        const count = CATEGORY_COUNTS[cat];
+        const label = cat === 'Favorites'
+          ? '♥ Saved'
+          : cat === 'Sri Lanka'
+            ? '🇱🇰 Sri Lanka'
+            : count != null
+              ? `${cat} (${count})`
+              : cat;
+        return `<button type="button" onclick="handleCategoryPillClick('${cat}', this)" class="shrink-0 text-xs sm:text-sm font-semibold px-3 sm:px-4 py-1.5 sm:py-2 rounded-xl border transition ${isActive ? 'bg-rose-600 border-rose-500 text-white' : 'bg-surface-900 border-slate-800 text-slate-300'}">${label}</button>`;
+      }).join('');
+      updateBottomNav();
+    }
+
+    function handleCategoryPillClick(cat, el) {
+      if (suppressNextCategoryClick) return;
+      setCategory(cat);
+      el?.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' });
+    }
+
+    function setCategory(cat) {
+      activeCategory = cat;
+      renderCategoryPills();
+      renderChannels();
+      if (CATEGORY_PLAYLISTS[cat] && !syncedCategories.has(cat)) {
+        syncIptvPlaylist(CATEGORY_PLAYLISTS[cat], cat, false);
+      }
+    }
+
+    function syncCategoryPlaylist(cat) {
+      const url = CATEGORY_PLAYLISTS[cat];
+      if (!url) return;
+      syncIptvPlaylist(url, cat, false);
+    }
+
+    function clearSearch() { searchInput.value = ''; searchQuery = ''; clearSearchBtn.classList.add('hidden'); renderChannels(); }
+    function resetFilters() { activeCategory = 'All'; clearSearch(); renderCategoryPills(); renderChannels(); }
+
+    function getFilteredChannels() {
+      const filtered = channels.filter(ch => {
+        if (deletedUrls.has(ch.url)) return false;
+        const matchesCat = activeCategory === 'All' || (activeCategory === 'Favorites' && favorites.includes(ch.id)) || ch.category === activeCategory;
+        const matchesSearch = !searchQuery || ch.name.toLowerCase().includes(searchQuery) || (ch.category && ch.category.toLowerCase().includes(searchQuery));
+        return matchesCat && matchesSearch;
+      });
+      return filtered.sort((a, b) => Number(/^https:\/\//i.test(b.url)) - Number(/^https:\/\//i.test(a.url)));
+    }
+
+    function getInitials(name) { return (name || 'TV').split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase(); }
+
+    function renderChannels() {
+      const list = getFilteredChannels();
+      channelCountEl.textContent = list.length;
+      if (list.length === 0) {
+        channelGridEl.innerHTML = '';
+        emptyStateEl.classList.remove('hidden');
+        emptyStateHintEl.textContent = 'Switch categories, sync Sri Lanka/Sports, or clear your search.';
+        return;
+      }
+      emptyStateEl.classList.add('hidden');
+      const admin = isAdminMode();
+
+      channelGridEl.innerHTML = list.map(ch => {
+        const isCurrent = currentChannel && currentChannel.id === ch.id;
+        const isFav = favorites.includes(ch.id);
+        const isHttps = /^https:\/\//i.test(ch.url);
+        const initials = getInitials(ch.name);
+        const logoHtml = ch.logo
+          ? `<img src="${escapeHtml(ch.logo)}" alt="" class="w-full h-full object-contain p-1" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" /><span class="hidden">${initials}</span>`
+          : initials;
+
+        return `
+          <article class="flex flex-col justify-between bg-surface-900 border rounded-2xl p-2.5 sm:p-4 transition ${isCurrent ? 'border-rose-500/70 bg-rose-500/5' : 'border-slate-800/90'}">
+            <div class="flex items-start justify-between gap-1.5">
+              <div class="w-10 h-10 sm:w-12 sm:h-12 rounded-xl bg-surface-800 border border-slate-700/70 flex items-center justify-center shrink-0 overflow-hidden text-xs font-bold ${isCurrent ? 'text-rose-400' : 'text-slate-300'}">${logoHtml}</div>
+              <div class="flex items-center gap-1">
+                ${admin ? `<button data-del-id="${escapeHtml(ch.id)}" class="del-btn px-1.5 py-0.5 rounded bg-rose-600/20 hover:bg-rose-600 text-rose-300 hover:text-white text-[10px] font-bold">Del</button>` : ''}
+                <button data-fav-id="${escapeHtml(ch.id)}" class="fav-btn p-1 rounded-lg">
+                  <svg class="w-4 h-4 ${isFav ? 'text-rose-500 fill-rose-500' : 'text-slate-500'}" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" stroke-linejoin="round"></path>
+                  </svg>
+                </button>
+              </div>
+            </div>
+            <div class="mt-2 min-w-0">
+              <h3 class="text-xs sm:text-sm font-bold text-white truncate">${escapeHtml(ch.name)}</h3>
+              <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
+                <span class="text-[10px] text-slate-400 truncate">${escapeHtml(ch.category || 'TV')}</span>
+                <span class="inline-flex items-center gap-0.5 text-[9px] font-bold text-live-500 uppercase"><span class="w-1 h-1 rounded-full bg-live-500 live-dot"></span>LIVE</span>
+                ${!isHttps ? `<span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">HTTP/VLC</span>` : ''}
+              </div>
+            </div>
+            <div class="mt-2.5 grid grid-cols-3 gap-1.5">
+              <button data-play-id="${escapeHtml(ch.id)}" class="play-btn col-span-2 py-2 rounded-xl text-xs font-semibold active:scale-95 transition ${isCurrent ? 'bg-rose-600 text-white' : 'bg-surface-800 hover:bg-rose-600 text-slate-200 border border-slate-700/70'}">${isCurrent ? 'Watching' : '▶ Watch'}</button>
+              <button data-tab-url="${escapeHtml(ch.url)}" class="tab-btn py-2 rounded-xl text-xs font-semibold bg-sky-600/20 hover:bg-sky-600/35 text-sky-300 border border-sky-500/30 active:scale-95 transition">Tab</button>
+            </div>
+          </article>
+        `;
+      }).join('');
+
+      channelGridEl.querySelectorAll('.play-btn').forEach(b => b.addEventListener('click', () => playChannelById(b.dataset.playId)));
+      channelGridEl.querySelectorAll('.tab-btn').forEach(b => b.addEventListener('click', () => openStreamUrlInTab(b.dataset.tabUrl)));
+      channelGridEl.querySelectorAll('.fav-btn').forEach(b => b.addEventListener('click', () => toggleFavorite(b.dataset.favId)));
+      channelGridEl.querySelectorAll('.del-btn').forEach(b => b.addEventListener('click', () => deleteChannelById(b.dataset.delId)));
+    }
+
+    function playChannelById(id) { const ch = channels.find(c => c.id === id); if (ch) playChannel(ch); }
+
+    function playChannel(channel) {
+      currentChannel = channel;
+      playerSection.classList.remove('hidden');
+      updateNowPlayingUI();
+      updateMobileLauncherLinks(channel.url);
+      renderChannels();
+      if (window.innerWidth < 640) window.scrollTo({ top: 0, behavior: 'smooth' });
+      loadingOverlay.classList.remove('hidden');
+      errorOverlay.classList.add('hidden');
+      loadingText.textContent = `Loading ${channel.name}...`;
+      liveBadge.classList.add('hidden');
+      nowPlayingStatus.textContent = 'Connecting...';
+      if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
+      const url = channel.url;
+      if (Hls.isSupported() && url.includes('.m3u8')) {
+        hlsInstance = new Hls({ enableWorker: true, lowLatencyMode: true, backBufferLength: 60 });
+        hlsInstance.loadSource(url);
+        hlsInstance.attachMedia(videoEl);
+        hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => videoEl.play().catch(() => { loadingOverlay.classList.add('hidden'); nowPlayingStatus.textContent = 'Tap play'; }));
+        hlsInstance.on(Hls.Events.ERROR, (e, data) => {
+          if (data.fatal) {
+            if (data.type === Hls.ErrorTypes.MEDIA_ERROR) hlsInstance.recoverMediaError();
+            else showStreamError('Stream blocked or offline. Use Open Tab or VLC.');
+          }
+        });
+      } else {
+        videoEl.src = url;
+        videoEl.play().catch(() => showStreamError('Tap play, Open Tab, or use VLC.'));
+      }
+    }
+
+    function retryCurrentStream() { if (currentChannel) playChannel(currentChannel); }
+    function closePlayer() {
+      if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
+      videoEl.pause(); videoEl.removeAttribute('src');
+      currentChannel = null; updateMobileLauncherLinks('');
+      playerSection.classList.add('hidden'); renderChannels();
+    }
+    function toggleFullscreen() {
+      if (!document.fullscreenElement) {
+        if (playerContainer.requestFullscreen) playerContainer.requestFullscreen();
+        else if (videoEl.webkitEnterFullscreen) videoEl.webkitEnterFullscreen();
+      } else document.exitFullscreen();
+    }
+    function showStreamError(msg) { loadingOverlay.classList.add('hidden'); errorOverlay.classList.remove('hidden'); liveBadge.classList.add('hidden'); errorMessage.textContent = msg; nowPlayingStatus.textContent = 'Offline'; }
+    function updateNowPlayingUI() {
+      if (!currentChannel) return;
+      nowPlayingName.textContent = currentChannel.name;
+      nowPlayingCategory.textContent = currentChannel.category || 'TV';
+      const initials = getInitials(currentChannel.name);
+      nowPlayingAvatar.textContent = initials;
+      const isFav = favorites.includes(currentChannel.id);
+      favoriteToggleIcon.setAttribute('fill', isFav ? 'currentColor' : 'none');
+      favoriteToggleIcon.classList.toggle('text-rose-500', isFav);
+      favoriteToggleIcon.classList.toggle('text-slate-400', !isFav);
+      favoriteToggleText.textContent = isFav ? 'Saved' : 'Save';
+    }
+    function toggleFavorite(id) {
+      const idx = favorites.indexOf(id);
+      if (idx >= 0) { favorites.splice(idx, 1); showToast('Removed'); }
+      else { favorites.push(id); showToast('Saved to Favorites'); }
+      saveFavorites(); updateNowPlayingUI(); renderChannels();
+    }
+    function toggleCurrentFavorite() { if (currentChannel) toggleFavorite(currentChannel.id); }
+
+    async function fetchTextWithFallback(url) {
+      for (const prefix of CORS_PROXIES) {
+        const target = prefix ? prefix + encodeURIComponent(url) : url;
+        const ctrl = new AbortController();
+        const timer = setTimeout(() => ctrl.abort(), 8000);
+        try {
+          const res = await fetch(target, { cache: 'no-store', signal: ctrl.signal });
+          clearTimeout(timer);
+          if (!res.ok) continue;
+          const text = await res.text();
+          if (text && (text.includes('#EXTM3U') || text.includes('#EXTINF'))) return text;
+        } catch { clearTimeout(timer); }
+      }
+      throw new Error('CORS/Proxy fetch failed');
+    }
+
+    async function syncAllSriLankaSources(silent = false) {
+      if (!silent) setSyncStatus('Syncing Sri Lanka...');
+      let totalAdded = 0;
+      for (const src of SRI_LANKA_PLAYLISTS) {
+        try {
+          const text = await fetchTextWithFallback(src);
+          const parsed = parseM3U(text, 'Sri Lanka').map(ch => ({ ...ch, category: 'Sri Lanka' }));
+          totalAdded += mergeChannels(parsed, true);
+        } catch {}
+      }
+      renderChannels();
+      if (!silent) {
+        setSyncStatus('');
+        showToast(totalAdded > 0 ? `+${totalAdded} Sri Lanka channels` : 'Sri Lanka list up to date');
+      }
+    }
+
+    async function syncIptvPlaylist(url, defaultCategory, silent = false) {
+      syncedCategories.add(defaultCategory);
+      if (!silent) setSyncStatus(`Syncing ${defaultCategory}...`);
+      try {
+        const text = await fetchTextWithFallback(url);
+        const parsed = parseM3U(text, defaultCategory);
+        const added = mergeChannels(parsed, true);
+        renderChannels();
+        if (!silent) {
+          setSyncStatus('');
+          showToast(added > 0 ? `+${added} ${defaultCategory} channels` : `${defaultCategory}: 0 new channels`);
+        }
+      } catch {
+        if (!silent) {
+          setSyncStatus(`${defaultCategory} proxy blocked`);
+          showToast(`${defaultCategory} blocked by CORS/ISP. Use #admin .m3u`);
+        }
+      }
+    }
+
+    function mergeChannels(newList, prepend = false) {
+      const existing = new Set(channels.map(c => c.url));
+      const unique = newList.filter(c => c.url && !deletedUrls.has(c.url) && !existing.has(c.url));
+      if (unique.length) channels = prepend ? [...unique, ...channels] : [...channels, ...unique];
+      return unique.length;
+    }
+
+    function parseM3U(text, defaultCategory = 'Entertainment') {
+      const lines = text.split(/\r?\n/), result = [];
+      let meta = null;
+      for (const rawLine of lines) {
+        const line = rawLine.trim();
+        if (!line) continue;
+        if (line.startsWith('#EXTINF')) {
+          const n = line.match(/,(.+)$/), l = line.match(/tvg-logo="([^"]+)"/i), g = line.match(/group-title="([^"]+)"/i);
+          meta = { name: n ? n[1].trim() : 'Live', logo: l ? l[1].trim() : '', category: mapCategory(g ? g[1] : '', defaultCategory) };
+        } else if (!line.startsWith('#') && /^https?:\/\//i.test(line)) {
+          result.push({ id: 'm3u-' + btoa(unescape(encodeURIComponent(line))).replace(/[^a-zA-Z0-9]/g, '').slice(0, 16), name: meta ? meta.name : 'Stream', url: line, logo: meta ? meta.logo : '', category: meta ? meta.category : defaultCategory });
+          meta = null;
+        }
+      }
+      return result;
+    }
+
+    function mapCategory(raw, fallback) {
+      if (CATEGORY_PLAYLISTS[fallback]) return fallback;
+      const s = (raw || '').toLowerCase();
+      if (s.includes('sri lanka') || s.includes('sinhala') || s.includes('tamil')) return 'Sri Lanka';
+      for (const key of Object.keys(CATEGORY_PLAYLISTS)) { if (s.includes(key.toLowerCase())) return key; }
+      return fallback;
+    }
+
+    function openModal() { if (!isAdminMode()) return; document.getElementById('m3uModal').classList.remove('hidden'); renderAdminManageList(); }
+    function closeModal() { document.getElementById('m3uModal').classList.add('hidden'); }
+    function switchModalTab(tab) {
+      const isUrl = tab === 'url', isSingle = tab === 'single', isManage = tab === 'manage';
+      document.getElementById('tabContentUrl').classList.toggle('hidden', !isUrl);
+      document.getElementById('tabContentSingle').classList.toggle('hidden', !isSingle);
+      document.getElementById('tabContentManage').classList.toggle('hidden', !isManage);
+      document.getElementById('tabBtnUrl').className = isUrl ? 'pb-2.5 border-b-2 border-rose-500 text-white' : 'pb-2.5 border-b-2 border-transparent text-slate-400';
+      document.getElementById('tabBtnSingle').className = isSingle ? 'pb-2.5 border-b-2 border-rose-500 text-white' : 'pb-2.5 border-b-2 border-transparent text-slate-400';
+      document.getElementById('tabBtnManage').className = isManage ? 'pb-2.5 border-b-2 border-rose-500 text-white' : 'pb-2.5 border-b-2 border-transparent text-slate-400';
+      if (isManage) renderAdminManageList();
+    }
+
+    function renderAdminManageList() {
+      const listEl = document.getElementById('adminManageList');
+      const countEl = document.getElementById('deletedCountLabel');
+      if (!listEl || !countEl) return;
+      countEl.textContent = `Deleted: ${deletedUrls.size}`;
+      const q = (document.getElementById('adminManageSearch')?.value || '').trim().toLowerCase();
+      const rows = channels.filter(c => !q || c.name.toLowerCase().includes(q) || (c.category || '').toLowerCase().includes(q)).slice(0, 80);
+      listEl.innerHTML = rows.map(ch => `
+        <div class="flex items-center justify-between gap-2 bg-surface-850 border border-slate-800 rounded-xl px-3 py-2">
+          <div class="min-w-0">
+            <p class="text-xs font-semibold text-white truncate">${escapeHtml(ch.name)}</p>
+            <p class="text-[10px] text-slate-400 truncate">${escapeHtml(ch.category || 'TV')}</p>
+          </div>
+          <button data-admin-del="${escapeHtml(ch.id)}" class="admin-del-btn shrink-0 text-[11px] font-bold px-2.5 py-1 rounded-lg bg-rose-600 hover:bg-rose-500 text-white">Delete</button>
+        </div>
+      `).join('') || '<p class="text-xs text-slate-500">No matching channels.</p>';
+      listEl.querySelectorAll('.admin-del-btn').forEach(b => b.addEventListener('click', () => deleteChannelById(b.dataset.adminDel)));
+    }
+
+    async function handleLoadM3uUrl() {
+      const url = document.getElementById('m3uUrlInput').value.trim();
+      if (!url) return setModalStatus('Enter a valid URL');
+      try {
+        const text = await fetchTextWithFallback(url);
+        const added = mergeChannels(parseM3U(text, 'Entertainment'), true);
+        renderChannels(); closeModal(); showToast(`Loaded ${added}`);
+      } catch { setModalStatus('Failed to load URL'); }
+    }
+    function handleLocalM3uFile(e) {
+      const file = e.target.files[0]; if (!file) return;
+      const r = new FileReader();
+      r.onload = (ev) => { const added = mergeChannels(parseM3U(ev.target.result || '', 'Entertainment'), true); renderChannels(); closeModal(); showToast(`Imported ${added}`); };
+      r.readAsText(file);
+    }
+    function handleAddSingleStream() {
+      const name = document.getElementById('singleNameInput').value.trim(), url = document.getElementById('singleUrlInput').value.trim(), category = document.getElementById('singleCategoryInput').value;
+      if (!name || !/^https?:\/\//i.test(url)) return setModalStatus('Enter name & valid URL');
+      const ch = { id: 'custom-' + Date.now(), name, url, category, logo: '' };
+      channels.unshift(ch); saveCustomChannel(ch); setCategory('All'); playChannel(ch); closeModal();
+    }
+    function setModalStatus(msg) { const el = document.getElementById('modalStatus'); el.classList.remove('hidden'); el.className = 'text-xs font-medium rounded-xl px-3 py-2 bg-rose-500/15 text-rose-300'; el.textContent = msg; }
+
+    let toastTimer;
+    function showToast(msg) { const t = document.getElementById('toast'); t.textContent = msg; t.classList.remove('hidden'); clearTimeout(toastTimer); toastTimer = setTimeout(() => t.classList.add('hidden'), 2400); }
+    function escapeHtml(s) { return String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+
+  <script data-cfasync="false" src="https://bicea.org/14/f8a50874bdc03344b2a428c9cb0937bc"></script>
+  <script data-cfasync="false" src="https://afders.org/1/8ef9c368bb6cdf9eb2362929c984e719"></script>
+</body>
+</html>
