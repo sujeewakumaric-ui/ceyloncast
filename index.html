@@ -136,7 +136,10 @@
   <!-- MAIN -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-3 sm:py-5 space-y-4 sm:space-y-6">
 
-    <div id="ad-top-banner" class="ad-slot w-full rounded-xl overflow-hidden flex items-center justify-center"></div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <div id="ad-top-banner" class="ad-slot w-full rounded-xl overflow-hidden flex items-center justify-center"></div>
+      <div id="ad-top-sponsor" class="ad-slot w-full rounded-xl overflow-hidden flex items-center justify-center"></div>
+    </div>
 
     <!-- PLAYER -->
     <section id="playerSection" class="hidden sticky top-14 sm:static z-30 bg-surface-900 border border-slate-800/90 rounded-2xl overflow-hidden shadow-2xl">
@@ -249,9 +252,9 @@
             </div>
           </div>
 
-          <article class="bg-surface-850 border border-slate-700/80 rounded-2xl p-2.5 sm:p-3 flex flex-col gap-2.5">
-            <div class="w-full h-24 sm:h-28 rounded-xl bg-gradient-to-br from-surface-900 to-surface-800 border border-slate-700/70 flex items-center justify-center overflow-hidden text-xl font-extrabold text-amber-300">
-              <img src="https://resources.cricket-australia.pulselive.com/cricket-australia/photo/2025/07/25/836eddae-4329-4542-ad17-dcd37e9d951a/Cricket-Gold-1920x1080_noBG.png" alt="Cricket Gold" class="w-full h-full object-contain p-1.5" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+          <article class="bg-surface-850 border border-slate-700/80 rounded-2xl p-2.5 sm:p-3 flex flex-col gap-2">
+            <div class="w-full h-[76px] sm:h-[88px] rounded-xl bg-gradient-to-br from-surface-900 to-surface-800 border border-slate-700/70 flex items-center justify-center overflow-hidden text-xl font-extrabold text-amber-300">
+              <img src="https://resources.cricket-australia.pulselive.com/cricket-australia/photo/2025/07/25/836eddae-4329-4542-ad17-dcd37e9d951a/Cricket-Gold-1920x1080_noBG.png" alt="Cricket Gold" class="w-full h-full object-contain p-2" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
               <span class="hidden">CG</span>
             </div>
             <div class="flex items-center justify-between gap-2">
@@ -263,9 +266,9 @@
             </div>
           </article>
 
-          <article class="bg-surface-850 border border-slate-700/80 rounded-2xl p-2.5 sm:p-3 flex flex-col gap-2.5">
-            <div class="w-full h-24 sm:h-28 rounded-xl bg-gradient-to-br from-surface-900 to-surface-800 border border-slate-700/70 flex items-center justify-center overflow-hidden text-xl font-extrabold text-orange-300">
-              <img src="https://dtil.tmsimg.com/assets/s158255_ld_h15_aa.png?lock=720x540" alt="DD Sports" class="w-full h-full object-contain p-1" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+          <article class="bg-surface-850 border border-slate-700/80 rounded-2xl p-2.5 sm:p-3 flex flex-col gap-2">
+            <div class="w-full h-[76px] sm:h-[88px] rounded-xl bg-gradient-to-br from-surface-900 to-surface-800 border border-slate-700/70 flex items-center justify-center overflow-hidden text-xl font-extrabold text-orange-300">
+              <img src="https://dtil.tmsimg.com/assets/s158255_ld_h15_aa.png?lock=720x540" alt="DD Sports" class="w-full h-full object-contain p-1.5" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
               <span class="hidden">DD</span>
             </div>
             <div class="flex items-center justify-between gap-2">
@@ -277,9 +280,9 @@
             </div>
           </article>
 
-          <article class="bg-surface-850 border border-slate-700/80 rounded-2xl p-2.5 sm:p-3 flex flex-col gap-2.5">
-            <div class="w-full h-24 sm:h-28 rounded-xl bg-gradient-to-br from-surface-900 to-surface-800 border border-slate-700/70 flex items-center justify-center overflow-hidden text-xl font-extrabold text-sky-300">
-              <img src="https://dtil.tmsimg.com/assets/s158255_ld_h15_aa.png?lock=720x540" alt="DD Sports HD" class="w-full h-full object-contain p-1" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+          <article class="bg-surface-850 border border-slate-700/80 rounded-2xl p-2.5 sm:p-3 flex flex-col gap-2">
+            <div class="w-full h-[76px] sm:h-[88px] rounded-xl bg-gradient-to-br from-surface-900 to-surface-800 border border-slate-700/70 flex items-center justify-center overflow-hidden text-xl font-extrabold text-sky-300">
+              <img src="https://dtil.tmsimg.com/assets/s158255_ld_h15_aa.png?lock=720x540" alt="DD Sports HD" class="w-full h-full object-contain p-1.5" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
               <span class="hidden">HD</span>
             </div>
             <div class="flex items-center justify-between gap-2">
@@ -406,11 +409,12 @@
 
     const ADSTERRA_CONFIG = {
       enabled: true,
-      directLink: '',
+      directLink: 'https://asiafilm.org/4/34c2c47a197a66ee024ac627b5e84ade',
       footerScriptSrc: 'https://bicea.org/21/6d37abe896a47b7edb41696fc4984a8f',
       footerContainerId: 'container-6d37abe896a47b7edb41696fc4984a8f',
       banners: {
         top: { mode: 'telegram', title: 'Join CeylonCast Telegram', cta: 'Join' },
+        topAd: { mode: 'direct', title: 'Sponsor Offer', cta: 'Open' },
         belowPlayer: { mode: 'telegram', title: 'Join CeylonCast Telegram', cta: 'Join' },
         footer: { mode: 'script', title: 'Partner Offer', cta: 'Open' }
       }
@@ -582,6 +586,7 @@
 
     function applyAdsterraLinks() {
       renderBannerSlot('ad-top-banner', ADSTERRA_CONFIG.banners.top);
+      renderBannerSlot('ad-top-sponsor', ADSTERRA_CONFIG.banners.topAd);
       renderBannerSlot('ad-below-player', ADSTERRA_CONFIG.banners.belowPlayer);
       renderBannerSlot('ad-footer-banner', ADSTERRA_CONFIG.banners.footer);
     }
@@ -851,12 +856,12 @@
         const needsOpenTab = !isHttps || openTabRecommendedUrls.has(ch.url);
         const initials = getInitials(ch.name);
         const logoHtml = ch.logo
-          ? `<img src="${escapeHtml(ch.logo)}" alt="${escapeHtml(ch.name)}" loading="lazy" class="w-full h-full object-contain p-1.5" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" /><span class="hidden text-2xl sm:text-3xl font-extrabold tracking-wide ${isCurrent ? 'text-rose-400' : 'text-slate-300'}">${initials}</span>`
-          : `<span class="text-2xl sm:text-3xl font-extrabold tracking-wide ${isCurrent ? 'text-rose-400' : 'text-slate-300'}">${initials}</span>`;
+          ? `<img src="${escapeHtml(ch.logo)}" alt="${escapeHtml(ch.name)}" loading="lazy" class="w-full h-full object-contain p-2" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" /><span class="hidden text-xl sm:text-2xl font-extrabold tracking-wide ${isCurrent ? 'text-rose-400' : 'text-slate-300'}">${initials}</span>`
+          : `<span class="text-xl sm:text-2xl font-extrabold tracking-wide ${isCurrent ? 'text-rose-400' : 'text-slate-300'}">${initials}</span>`;
 
         return `
           <article class="flex flex-col justify-between bg-surface-900 border rounded-2xl p-2 sm:p-3 transition ${isCurrent ? 'border-rose-500/80 bg-rose-500/5 shadow-lg shadow-rose-500/10' : 'border-slate-800/90 hover:border-slate-700'}">
-            <div class="relative w-full h-24 sm:h-28 rounded-xl bg-gradient-to-br from-surface-850 to-surface-800 border border-slate-700/70 flex items-center justify-center overflow-hidden">
+            <div class="relative w-full h-[76px] sm:h-[88px] rounded-xl bg-gradient-to-br from-surface-850 to-surface-800 border border-slate-700/70 flex items-center justify-center overflow-hidden">
               ${logoHtml}
               <div class="absolute top-1.5 right-1.5 flex items-center gap-1">
                 ${admin ? `<button data-del-id="${escapeHtml(ch.id)}" class="del-btn px-1.5 py-0.5 rounded-lg bg-rose-600/85 hover:bg-rose-600 text-white text-[10px] font-bold backdrop-blur-sm">Del</button>` : ''}
@@ -866,7 +871,6 @@
                   </svg>
                 </button>
               </div>
-              ${needsOpenTab ? `<span class="absolute bottom-1.5 left-1.5 inline-flex items-center gap-1 text-[9px] font-extrabold px-1.5 py-0.5 rounded-md bg-amber-500/90 text-surface-950 shadow"><span class="pointer-bounce-x">👉</span>Open Tab</span>` : ''}
             </div>
             <div class="mt-2 min-w-0">
               <h3 class="text-xs sm:text-sm font-bold text-white truncate">${escapeHtml(ch.name)}</h3>
@@ -878,7 +882,7 @@
             </div>
             <div class="mt-2 grid grid-cols-3 gap-1.5">
               <button data-play-id="${escapeHtml(ch.id)}" class="play-btn col-span-2 py-2 rounded-xl text-xs font-semibold active:scale-95 transition ${isCurrent ? 'bg-rose-600 text-white' : 'bg-surface-800 hover:bg-rose-600 text-slate-200 border border-slate-700/70'}">${isCurrent ? 'Watching' : '▶ Watch'}</button>
-              <button data-tab-url="${escapeHtml(ch.url)}" class="tab-btn py-2 rounded-xl text-xs font-semibold active:scale-95 transition ${needsOpenTab ? 'bg-sky-600 text-white ring-2 ring-amber-400/90' : 'bg-sky-600/20 hover:bg-sky-600/35 text-sky-300 border border-sky-500/30'}">${needsOpenTab ? '👉 Tab' : 'Tab'}</button>
+              <button data-tab-url="${escapeHtml(ch.url)}" class="tab-btn py-2 rounded-xl text-xs font-semibold bg-sky-600/20 hover:bg-sky-600/35 text-sky-300 border border-sky-500/30 active:scale-95 transition">Tab</button>
             </div>
           </article>
         `;
@@ -915,10 +919,6 @@
       nowPlayingStatus.textContent = 'Connecting...';
       if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
       const url = channel.url;
-      if (window.location.protocol === 'https:' && /^http:\/\//i.test(url)) {
-        showStreamError('HTTP stream blocked inside HTTPS page. Click Open Tab or VLC.');
-        return;
-      }
       if (Hls.isSupported() && url.includes('.m3u8')) {
         let networkRetried = false;
         hlsInstance = new Hls({
