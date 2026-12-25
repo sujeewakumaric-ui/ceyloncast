@@ -151,7 +151,6 @@
             <a id="errAndroidVlc" href="#" class="bg-rose-600 text-white text-xs font-semibold px-3 py-2 rounded-xl">Android VLC</a>
             <a id="errIosVlc" href="#" class="bg-amber-600 text-white text-xs font-semibold px-3 py-2 rounded-xl">iPhone VLC</a>
             <button onclick="copyCurrentStreamUrl()" class="bg-emerald-600 text-white text-xs font-semibold px-3 py-2 rounded-xl">Copy URL</button>
-            <a id="errAdsterraLink" href="#" target="_blank" rel="noopener noreferrer sponsored" class="hidden bg-indigo-600 text-white text-xs font-semibold px-3 py-2 rounded-xl">Sponsor</a>
             <button onclick="retryCurrentStream()" class="bg-surface-800 border border-slate-700 text-slate-200 text-xs font-semibold px-3 py-2 rounded-xl">Retry</button>
             <button onclick="closePlayer()" class="bg-surface-800 border border-slate-700 text-slate-300 text-xs px-3 py-2 rounded-xl">Close</button>
           </div>
@@ -183,7 +182,6 @@
           <a id="barAndroidVlc" href="#" class="shrink-0 bg-rose-600 active:scale-95 text-white text-xs font-semibold px-3 py-2 rounded-xl transition">Android VLC</a>
           <a id="barIosVlc" href="#" class="shrink-0 bg-amber-600 active:scale-95 text-white text-xs font-semibold px-3 py-2 rounded-xl transition">iPhone VLC</a>
           <button onclick="copyCurrentStreamUrl()" class="shrink-0 bg-emerald-600 active:scale-95 text-white text-xs font-semibold px-3 py-2 rounded-xl transition">Copy URL</button>
-          <a id="barAdsterraLink" href="#" target="_blank" rel="noopener noreferrer sponsored" class="hidden shrink-0 bg-indigo-600 active:scale-95 text-white text-xs font-semibold px-3 py-2 rounded-xl transition">Sponsor</a>
           <button id="favoriteToggleBtn" onclick="toggleCurrentFavorite()" class="shrink-0 inline-flex items-center gap-1 bg-surface-800 border border-slate-700/80 text-slate-200 text-xs font-semibold px-3 py-2 rounded-xl">
             <svg id="favoriteToggleIcon" class="w-3.5 h-3.5 text-slate-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" stroke-linejoin="round"></path>
@@ -259,15 +257,15 @@
           <div class="bg-surface-850 border border-slate-700/80 rounded-2xl p-3 flex items-center justify-between gap-2.5">
             <div class="flex items-center gap-2.5 min-w-0">
               <div class="w-10 h-10 rounded-xl bg-surface-800 border border-slate-700/70 flex items-center justify-center shrink-0 overflow-hidden text-xs font-bold text-sky-300">
-                <img src="https://provider-static.plex.tv/epg/cms/production/acf3d1d8-c53e-49ca-86e9-0d9410b106b4/Willow_Sports_dark_Background_1500_1000_color.png" alt="Willow Sports" class="w-full h-full object-contain p-1" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
-                <span class="hidden">WS</span>
+                <img src="https://i.imgur.com/vgHTfR0.png" alt="Rupavahini SLRC" class="w-full h-full object-contain p-1" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+                <span class="hidden">SL</span>
               </div>
               <div class="min-w-0">
-                <h3 class="text-xs sm:text-sm font-bold text-white truncate">Willow Sports</h3>
-                <p class="text-[10px] text-emerald-400 font-semibold truncate">Free FAST • 1080p HLS</p>
+                <h3 class="text-xs sm:text-sm font-bold text-white truncate">Rupavahini (SLRC)</h3>
+                <p class="text-[10px] text-emerald-400 font-semibold truncate">Sri Lanka FTA • 720p HLS</p>
               </div>
             </div>
-            <button type="button" onclick="playChannelById('willow-sports')" class="shrink-0 text-xs font-bold px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-95 text-white transition">▶ Watch</button>
+            <button type="button" onclick="playChannelById('slrc-rupavahini')" class="shrink-0 text-xs font-bold px-3 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-95 text-white transition">▶ Watch</button>
           </div>
 
           <div class="bg-surface-850 border border-slate-700/80 rounded-2xl p-3 flex items-center justify-between gap-2.5">
@@ -399,7 +397,7 @@
 
     const ADSTERRA_CONFIG = {
       enabled: true,
-      directLink: 'https://asiafilm.org/4/34c2c47a197a66ee024ac627b5e84ade',
+      directLink: '',
       footerScriptSrc: 'https://bicea.org/21/6d37abe896a47b7edb41696fc4984a8f',
       footerContainerId: 'container-6d37abe896a47b7edb41696fc4984a8f',
       banners: {
@@ -466,8 +464,9 @@
 
     const DEFAULT_CHANNELS = [
       { id: 'cricket-gold', name: 'Cricket Gold (1080p)', category: 'Cricket', url: 'https://streams2.sofast.tv/ptnr-yupptv/title-cricketgold/v1/master/611d79b11b77e2f571934fd80ca1413453772ac7/b2048bb8-1686-4432-aa50-647245383e0c/manifest.m3u8', logo: 'https://resources.cricket-australia.pulselive.com/cricket-australia/photo/2025/07/25/836eddae-4329-4542-ad17-dcd37e9d951a/Cricket-Gold-1920x1080_noBG.png' },
-      { id: 'willow-sports', name: 'Willow Sports (1080p)', category: 'Cricket', url: 'https://d36r8jifhgsk5j.cloudfront.net/Willow_TV1080p.m3u8', logo: 'https://provider-static.plex.tv/epg/cms/production/acf3d1d8-c53e-49ca-86e9-0d9410b106b4/Willow_Sports_dark_Background_1500_1000_color.png' },
       { id: 'dd-sports', name: 'DD Sports (1080p)', category: 'Cricket', url: 'https://d3qs3d2rkhfqrt.cloudfront.net/out/v1/b17adfe543354fdd8d189b110617cddd/index.m3u8', logo: 'https://dtil.tmsimg.com/assets/s158255_ld_h15_aa.png?lock=720x540' },
+      { id: 'dd-sports-hd', name: 'DD Sports HD (1080p)', category: 'Cricket', url: 'https://cdn.pishow.tv/ott/live/1161/master.m3u8', logo: 'https://dtil.tmsimg.com/assets/s158255_ld_h15_aa.png?lock=720x540' },
+      { id: 'slrc-rupavahini', name: 'Rupavahini (SLRC)', category: 'Sri Lanka', url: 'https://rpn.bozztv.com/slrclive/slrc/slrclive/index.m3u8', logo: 'https://i.imgur.com/vgHTfR0.png' },
       { id: 'peotv-itn', name: 'ITN', category: 'Sri Lanka', url: 'https://str001.peotv.lk/ndrm/live/itn/master.m3u8', logo: '' },
       { id: 'peotv-sirasa', name: 'Sirasa TV', category: 'Sri Lanka', url: 'https://str001.peotv.lk/ndrm/live/sirasa/master.m3u8', logo: '' },
       { id: 'peotv-derana', name: 'TV Derana', category: 'Sri Lanka', url: 'https://str001.peotv.lk/ndrm/live/derana/master.m3u8', logo: '' },
@@ -572,13 +571,6 @@
     }
 
     function applyAdsterraLinks() {
-      const active = Boolean(ADSTERRA_CONFIG.enabled && /^https?:\/\//i.test(ADSTERRA_CONFIG.directLink));
-      ['errAdsterraLink', 'barAdsterraLink'].forEach(id => {
-        const el = document.getElementById(id);
-        if (!el) return;
-        el.href = active ? ADSTERRA_CONFIG.directLink : '#';
-        el.classList.toggle('hidden', !active);
-      });
       renderBannerSlot('ad-top-banner', ADSTERRA_CONFIG.banners.top);
       renderBannerSlot('ad-below-player', ADSTERRA_CONFIG.banners.belowPlayer);
       renderBannerSlot('ad-footer-banner', ADSTERRA_CONFIG.banners.footer);
@@ -1094,8 +1086,5 @@
     function escapeHtml(s) { return String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
     window.addEventListener('DOMContentLoaded', init);
   </script>
-
-  <script data-cfasync="false" src="https://bicea.org/14/f8a50874bdc03344b2a428c9cb0937bc"></script>
-  <script data-cfasync="false" src="https://afders.org/1/8ef9c368bb6cdf9eb2362929c984e719"></script>
 </body>
 </html>
