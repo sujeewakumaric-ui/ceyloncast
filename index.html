@@ -38,6 +38,12 @@
     .live-dot { animation: livePulse 1.5s ease-in-out infinite; }
     @keyframes spin { to { transform: rotate(360deg); } }
     .spinner { animation: spin 0.8s linear infinite; }
+    @keyframes bounceRight { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(5px); } }
+    @keyframes bounceDown { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
+    .arrow-right { display: inline-block; animation: bounceRight 0.9s ease-in-out infinite; }
+    .arrow-down { display: inline-block; animation: bounceDown 0.9s ease-in-out infinite; }
+    @keyframes tabGlow { 0%, 100% { box-shadow: 0 0 0 0 rgba(56, 189, 248, 0.55); } 50% { box-shadow: 0 0 0 6px rgba(56, 189, 248, 0); } }
+    .open-tab-highlight { animation: tabGlow 1.3s ease-in-out infinite; }
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .ad-slot:empty { display: none; }
@@ -87,11 +93,6 @@
       scroll-behavior: auto;
     }
 
-    @keyframes pointerBounceY { 0%, 100% { transform: translateY(0); } 50% { transform: translateY(4px); } }
-    @keyframes pointerBounceX { 0%, 100% { transform: translateX(0); } 50% { transform: translateX(4px); } }
-    .pointer-bounce-y { animation: pointerBounceY 0.9s ease-in-out infinite; display: inline-block; }
-    .pointer-bounce-x { animation: pointerBounceX 0.9s ease-in-out infinite; display: inline-block; }
-
     .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
     .safe-top { padding-top: env(safe-area-inset-top, 0px); }
   </style>
@@ -136,9 +137,18 @@
   <!-- MAIN -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-3 sm:py-5 space-y-4 sm:space-y-6">
 
-    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
-      <div id="ad-top-banner" class="ad-slot w-full rounded-xl overflow-hidden flex items-center justify-center"></div>
-      <div id="ad-top-sponsor" class="ad-slot w-full rounded-xl overflow-hidden flex items-center justify-center"></div>
+    <div id="ad-top-banner" class="ad-slot w-full rounded-xl overflow-hidden flex items-center justify-center"></div>
+
+    <!-- COMPACT PASSIVE TOP LIVE AD BOX (SANDBOXED - NO CLICK HIJACKING) -->
+    <div id="ad-top-live-slot" class="hidden w-full rounded-xl overflow-hidden bg-surface-900 border border-slate-700/80 shadow-md">
+      <div class="flex items-center justify-between px-2.5 py-1 bg-surface-850/95 border-b border-slate-800/80">
+        <span class="inline-flex items-center gap-1.5 text-[9px] font-bold uppercase tracking-wider text-amber-300">
+          <span class="w-1.5 h-1.5 rounded-full bg-amber-400 live-dot"></span>
+          Sponsored Ad
+        </span>
+        <span class="text-[9px] font-medium text-slate-500">Live Display</span>
+      </div>
+      <div id="ad-top-live-body" class="w-full h-[92px] flex items-center justify-center overflow-hidden bg-surface-950/60"></div>
     </div>
 
     <!-- PLAYER -->
@@ -152,13 +162,14 @@
         </div>
 
         <div id="errorOverlay" class="hidden absolute inset-0 bg-surface-950/95 backdrop-blur-sm flex flex-col items-center justify-center text-center p-4 z-30">
-          <h3 class="text-sm sm:text-lg font-bold text-white mb-1">Stream Unavailable Here</h3>
-          <p id="errorMessage" class="text-[11px] sm:text-sm text-slate-400 max-w-md mb-2">Click Open Tab below, use VLC, or copy the stream URL.</p>
-          <div class="flex flex-wrap items-end justify-center gap-1.5 sm:gap-2">
-            <div class="flex flex-col items-center">
-              <span class="pointer-bounce-y text-amber-300 text-[11px] font-extrabold mb-0.5">👇 Open Tab</span>
-              <button onclick="openCurrentStreamInTab()" class="bg-sky-600 hover:bg-sky-500 ring-2 ring-amber-400 text-white text-xs font-bold px-3.5 py-2 rounded-xl shadow-lg shadow-sky-600/30">Open Tab ↗</button>
-            </div>
+          <h3 class="text-sm sm:text-lg font-bold text-white mb-1">Stream Unavailable</h3>
+          <p id="errorMessage" class="text-[11px] sm:text-sm text-slate-400 max-w-md mb-2">Open in a browser tab, VLC, or copy the stream URL.</p>
+          <p class="inline-flex items-center gap-1.5 text-[11px] sm:text-xs font-bold text-sky-300 bg-sky-500/15 border border-sky-400/40 px-2.5 py-1 rounded-full mb-2.5">
+            <span>මෙතන play වෙන්නේ නැත්නම් <strong>Open Tab</strong> click කරන්න</span>
+            <span class="arrow-down text-sm">👇</span>
+          </p>
+          <div class="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+            <button onclick="openCurrentStreamInTab()" class="open-tab-highlight inline-flex items-center gap-1 bg-sky-600 hover:bg-sky-500 ring-2 ring-sky-400 text-white text-xs font-bold px-3.5 py-2 rounded-xl"><span class="arrow-right">👉</span> Open Tab ↗</button>
             <a id="errAndroidVlc" href="#" class="bg-rose-600 text-white text-xs font-semibold px-3 py-2 rounded-xl">Android VLC</a>
             <a id="errIosVlc" href="#" class="bg-amber-600 text-white text-xs font-semibold px-3 py-2 rounded-xl">iPhone VLC</a>
             <button onclick="copyCurrentStreamUrl()" class="bg-emerald-600 text-white text-xs font-semibold px-3 py-2 rounded-xl">Copy URL</button>
@@ -171,7 +182,7 @@
       <div class="p-3 sm:p-4 flex flex-col gap-2.5 border-t border-slate-800/80">
         <div class="flex items-center justify-between gap-2.5">
           <div class="flex items-center gap-2.5 min-w-0">
-            <div id="nowPlayingAvatar" class="w-12 h-12 sm:w-14 sm:h-14 rounded-xl bg-surface-800 border border-slate-700/70 flex items-center justify-center shrink-0 overflow-hidden text-sm font-extrabold text-rose-400">TV</div>
+            <div id="nowPlayingAvatar" class="w-9 h-9 sm:w-11 sm:h-11 rounded-xl bg-surface-800 border border-slate-700/70 flex items-center justify-center shrink-0 overflow-hidden text-xs font-bold text-rose-400">TV</div>
             <div class="min-w-0">
               <div class="flex items-center gap-1.5">
                 <h2 id="nowPlayingName" class="text-sm sm:text-lg font-bold text-white truncate">Channel Name</h2>
@@ -189,8 +200,7 @@
         </div>
 
         <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-          <span id="barOpenTabHint" class="hidden shrink-0 text-amber-300 text-sm pointer-bounce-x" aria-hidden="true">👉</span>
-          <button id="barOpenTabBtn" onclick="openCurrentStreamInTab()" class="shrink-0 bg-sky-600 active:scale-95 text-white text-xs font-semibold px-3 py-2 rounded-xl transition">Open Tab</button>
+          <button id="barOpenTabBtn" onclick="openCurrentStreamInTab()" class="shrink-0 inline-flex items-center gap-1 bg-sky-600 active:scale-95 text-white text-xs font-semibold px-3 py-2 rounded-xl transition"><span id="barOpenTabArrow" class="hidden arrow-right">👉</span><span>Open Tab</span></button>
           <a id="barAndroidVlc" href="#" class="shrink-0 bg-rose-600 active:scale-95 text-white text-xs font-semibold px-3 py-2 rounded-xl transition">Android VLC</a>
           <a id="barIosVlc" href="#" class="shrink-0 bg-amber-600 active:scale-95 text-white text-xs font-semibold px-3 py-2 rounded-xl transition">iPhone VLC</a>
           <button onclick="copyCurrentStreamUrl()" class="shrink-0 bg-emerald-600 active:scale-95 text-white text-xs font-semibold px-3 py-2 rounded-xl transition">Copy URL</button>
@@ -252,47 +262,59 @@
             </div>
           </div>
 
-          <article class="bg-surface-850 border border-slate-700/80 rounded-2xl p-2.5 sm:p-3 flex flex-col gap-2">
-            <div class="w-full h-[76px] sm:h-[88px] rounded-xl bg-gradient-to-br from-surface-900 to-surface-800 border border-slate-700/70 flex items-center justify-center overflow-hidden text-xl font-extrabold text-amber-300">
+          <div class="bg-surface-850 border border-slate-700/80 rounded-2xl p-2.5 sm:p-3 flex flex-col gap-2.5">
+            <div class="relative w-full h-24 sm:h-28 rounded-xl bg-gradient-to-br from-amber-950/50 via-surface-800 to-surface-950 border border-amber-500/25 flex items-center justify-center overflow-hidden">
               <img src="https://resources.cricket-australia.pulselive.com/cricket-australia/photo/2025/07/25/836eddae-4329-4542-ad17-dcd37e9d951a/Cricket-Gold-1920x1080_noBG.png" alt="Cricket Gold" class="w-full h-full object-contain p-2" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
-              <span class="hidden">CG</span>
+              <span class="hidden text-2xl font-extrabold text-amber-300">CG</span>
+              <span class="absolute top-2 left-2 inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-black/70 text-live-500 border border-live-500/40"><span class="w-1.5 h-1.5 rounded-full bg-live-500 live-dot"></span>LIVE</span>
             </div>
             <div class="flex items-center justify-between gap-2">
               <div class="min-w-0">
                 <h3 class="text-xs sm:text-sm font-bold text-white truncate">Cricket Gold</h3>
                 <p class="text-[10px] text-emerald-400 font-semibold truncate">Free FAST • 1080p HLS</p>
               </div>
-              <button type="button" onclick="playChannelById('cricket-gold')" class="shrink-0 text-xs font-bold px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-95 text-white transition">▶ Watch</button>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" onclick="playChannelById('cricket-gold')" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-95 text-white transition">▶ Watch</button>
+                <button type="button" onclick="openChannelTabById('cricket-gold')" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-xl bg-sky-600/20 hover:bg-sky-600/35 text-sky-300 border border-sky-500/30 active:scale-95 transition">Tab</button>
+              </div>
             </div>
-          </article>
+          </div>
 
-          <article class="bg-surface-850 border border-slate-700/80 rounded-2xl p-2.5 sm:p-3 flex flex-col gap-2">
-            <div class="w-full h-[76px] sm:h-[88px] rounded-xl bg-gradient-to-br from-surface-900 to-surface-800 border border-slate-700/70 flex items-center justify-center overflow-hidden text-xl font-extrabold text-orange-300">
-              <img src="https://dtil.tmsimg.com/assets/s158255_ld_h15_aa.png?lock=720x540" alt="DD Sports" class="w-full h-full object-contain p-1.5" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
-              <span class="hidden">DD</span>
+          <div class="bg-surface-850 border border-slate-700/80 rounded-2xl p-2.5 sm:p-3 flex flex-col gap-2.5">
+            <div class="relative w-full h-24 sm:h-28 rounded-xl bg-gradient-to-br from-sky-950/50 via-surface-800 to-surface-950 border border-sky-500/25 flex items-center justify-center overflow-hidden">
+              <img src="https://dtil.tmsimg.com/assets/s158255_ld_h15_aa.png?lock=720x540" alt="DD Sports HD" class="w-full h-full object-contain p-2" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+              <span class="hidden text-2xl font-extrabold text-sky-300">DD HD</span>
+              <span class="absolute top-2 left-2 inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-black/70 text-live-500 border border-live-500/40"><span class="w-1.5 h-1.5 rounded-full bg-live-500 live-dot"></span>HD LIVE</span>
+            </div>
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <h3 class="text-xs sm:text-sm font-bold text-white truncate">DD Sports HD</h3>
+                <p class="text-[10px] text-emerald-400 font-semibold truncate">Public FTA • 1080p HLS</p>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" onclick="playChannelById('dd-sports-hd')" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-95 text-white transition">▶ Watch</button>
+                <button type="button" onclick="openChannelTabById('dd-sports-hd')" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-xl bg-sky-600/20 hover:bg-sky-600/35 text-sky-300 border border-sky-500/30 active:scale-95 transition">Tab</button>
+              </div>
+            </div>
+          </div>
+
+          <div class="bg-surface-850 border border-slate-700/80 rounded-2xl p-2.5 sm:p-3 flex flex-col gap-2.5">
+            <div class="relative w-full h-24 sm:h-28 rounded-xl bg-gradient-to-br from-orange-950/50 via-surface-800 to-surface-950 border border-orange-500/25 flex items-center justify-center overflow-hidden">
+              <img src="https://dtil.tmsimg.com/assets/s158255_ld_h15_aa.png?lock=720x540" alt="DD Sports" class="w-full h-full object-contain p-2" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
+              <span class="hidden text-2xl font-extrabold text-orange-300">DD</span>
+              <span class="absolute top-2 left-2 inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-black/70 text-live-500 border border-live-500/40"><span class="w-1.5 h-1.5 rounded-full bg-live-500 live-dot"></span>LIVE</span>
             </div>
             <div class="flex items-center justify-between gap-2">
               <div class="min-w-0">
                 <h3 class="text-xs sm:text-sm font-bold text-white truncate">DD Sports</h3>
                 <p class="text-[10px] text-emerald-400 font-semibold truncate">Public FTA • 1080p HLS</p>
               </div>
-              <button type="button" onclick="playChannelById('dd-sports')" class="shrink-0 text-xs font-bold px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-95 text-white transition">▶ Watch</button>
-            </div>
-          </article>
-
-          <article class="bg-surface-850 border border-slate-700/80 rounded-2xl p-2.5 sm:p-3 flex flex-col gap-2">
-            <div class="w-full h-[76px] sm:h-[88px] rounded-xl bg-gradient-to-br from-surface-900 to-surface-800 border border-slate-700/70 flex items-center justify-center overflow-hidden text-xl font-extrabold text-sky-300">
-              <img src="https://dtil.tmsimg.com/assets/s158255_ld_h15_aa.png?lock=720x540" alt="DD Sports HD" class="w-full h-full object-contain p-1.5" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" />
-              <span class="hidden">HD</span>
-            </div>
-            <div class="flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <h3 class="text-xs sm:text-sm font-bold text-white truncate">DD Sports HD</h3>
-                <p class="text-[10px] text-emerald-400 font-semibold truncate">HD Feed • 1080p HLS</p>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" onclick="playChannelById('dd-sports')" class="text-xs font-bold px-3 py-1.5 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-95 text-white transition">▶ Watch</button>
+                <button type="button" onclick="openChannelTabById('dd-sports')" class="text-[11px] font-semibold px-2.5 py-1.5 rounded-xl bg-sky-600/20 hover:bg-sky-600/35 text-sky-300 border border-sky-500/30 active:scale-95 transition">Tab</button>
               </div>
-              <button type="button" onclick="playChannelById('dd-sports-hd')" class="shrink-0 text-xs font-bold px-3.5 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-95 text-white transition">▶ Watch</button>
             </div>
-          </article>
+          </div>
         </div>
       </div>
     </section>
@@ -409,12 +431,17 @@
 
     const ADSTERRA_CONFIG = {
       enabled: true,
-      directLink: 'https://asiafilm.org/4/34c2c47a197a66ee024ac627b5e84ade',
+      directLink: '',
       footerScriptSrc: 'https://bicea.org/21/6d37abe896a47b7edb41696fc4984a8f',
       footerContainerId: 'container-6d37abe896a47b7edb41696fc4984a8f',
+      topLive: {
+        enabled: true,
+        scriptSrc: 'https://bicea.org/21/6d37abe896a47b7edb41696fc4984a8f',
+        containerId: 'container-6d37abe896a47b7edb41696fc4984a8f',
+        height: 92
+      },
       banners: {
         top: { mode: 'telegram', title: 'Join CeylonCast Telegram', cta: 'Join' },
-        topAd: { mode: 'direct', title: 'Sponsor Offer', cta: 'Open' },
         belowPlayer: { mode: 'telegram', title: 'Join CeylonCast Telegram', cta: 'Join' },
         footer: { mode: 'script', title: 'Partner Offer', cta: 'Open' }
       }
@@ -496,9 +523,9 @@
     ];
 
     let channels = [], favorites = [], deletedUrls = new Set(), activeCategory = 'All', searchQuery = '', currentChannel = null, hlsInstance = null;
-    const openTabRecommendedUrls = new Set();
     let suppressNextCategoryClick = false;
     const syncedCategories = new Set();
+    const failedChannelIds = new Set();
 
     const playerSection = document.getElementById('playerSection');
     const playerContainer = document.getElementById('playerContainer');
@@ -584,9 +611,35 @@
       el.innerHTML = `<a href="${escapeHtml(ADSTERRA_CONFIG.directLink)}" target="_blank" rel="noopener noreferrer sponsored" class="w-full h-[38px] px-2.5 py-1 bg-gradient-to-r from-indigo-950/90 via-surface-900 to-rose-950/80 border border-indigo-500/30 rounded-xl flex items-center justify-between gap-2 overflow-hidden whitespace-nowrap"><div class="flex items-center gap-1.5 min-w-0"><span class="shrink-0 text-[9px] font-bold uppercase px-1.5 py-0.5 rounded bg-indigo-500/20 text-indigo-300 border border-indigo-400/30">AD</span><span class="text-[11px] sm:text-xs font-semibold text-slate-100 truncate">${escapeHtml(cfg?.title || 'Sponsor')}</span></div><span class="shrink-0 text-[10px] sm:text-[11px] font-bold bg-indigo-600 text-white px-2 py-0.5 rounded-md whitespace-nowrap">${escapeHtml(cfg?.cta || 'Open')} →</span></a>`;
     }
 
+    function mountTopLiveAd() {
+      const slot = document.getElementById('ad-top-live-slot');
+      const body = document.getElementById('ad-top-live-body');
+      const cfg = ADSTERRA_CONFIG.topLive;
+      if (!slot || !body) return;
+      if (!ADSTERRA_CONFIG.enabled || !cfg?.enabled || !/^https?:\/\//i.test(cfg.scriptSrc || '')) {
+        slot.classList.add('hidden');
+        return;
+      }
+      slot.classList.remove('hidden');
+      if (body.dataset.scriptMounted === '1') return;
+      body.dataset.scriptMounted = '1';
+      const h = Number(cfg.height) || 92;
+      body.style.height = h + 'px';
+      const iframe = document.createElement('iframe');
+      iframe.title = 'Sponsored Ad';
+      iframe.loading = 'eager';
+      iframe.setAttribute('sandbox', 'allow-scripts allow-popups allow-popups-to-escape-sandbox');
+      iframe.setAttribute('referrerpolicy', 'no-referrer-when-downgrade');
+      iframe.style.cssText = `width:100%;height:${h}px;border:0;display:block;overflow:hidden;background:#07090e;`;
+      const safeSrc = escapeHtml(cfg.scriptSrc);
+      const safeId = escapeHtml(cfg.containerId || 'ad-top-container');
+      iframe.srcdoc = `<!DOCTYPE html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>html,body{margin:0;padding:0;width:100%;height:100%;overflow:hidden;background:#07090e;color:#e2e8f0;font-family:system-ui,sans-serif;display:flex;align-items:center;justify-content:center}#${safeId}{width:100%;height:100%;display:flex;align-items:center;justify-content:center;overflow:hidden}img{max-height:${h - 6}px;max-width:100%;object-fit:contain}</style></head><body><div id="${safeId}"></div><script async data-cfasync="false" src="${safeSrc}"><\/script></body></html>`;
+      body.appendChild(iframe);
+    }
+
     function applyAdsterraLinks() {
+      mountTopLiveAd();
       renderBannerSlot('ad-top-banner', ADSTERRA_CONFIG.banners.top);
-      renderBannerSlot('ad-top-sponsor', ADSTERRA_CONFIG.banners.topAd);
       renderBannerSlot('ad-below-player', ADSTERRA_CONFIG.banners.belowPlayer);
       renderBannerSlot('ad-footer-banner', ADSTERRA_CONFIG.banners.footer);
     }
@@ -671,13 +724,18 @@
         renderChannels();
       });
 
-      videoEl.addEventListener('playing', () => { loadingOverlay.classList.add('hidden'); errorOverlay.classList.add('hidden'); liveBadge.classList.remove('hidden'); nowPlayingStatus.textContent = 'Live'; updateOpenTabHint(false); });
-      videoEl.addEventListener('waiting', () => { if (currentChannel) { loadingOverlay.classList.remove('hidden'); loadingText.textContent = 'Buffering...'; } });
-      videoEl.addEventListener('error', () => {
-        if (currentChannel && !hlsInstance) {
-          showStreamError('Stream could not play here. Click Open Tab or VLC.');
+      videoEl.addEventListener('playing', () => {
+        loadingOverlay.classList.add('hidden');
+        errorOverlay.classList.add('hidden');
+        liveBadge.classList.remove('hidden');
+        nowPlayingStatus.textContent = 'Live';
+        if (currentChannel && failedChannelIds.delete(currentChannel.id)) {
+          updateOpenTabHint();
+          renderChannels();
         }
       });
+      videoEl.addEventListener('waiting', () => { if (currentChannel) { loadingOverlay.classList.remove('hidden'); loadingText.textContent = 'Buffering...'; } });
+      videoEl.addEventListener('error', () => { if (currentChannel) showStreamError('Stream blocked or offline. Tap Open Tab or VLC.'); });
 
       syncAllSriLankaSources(true);
       syncIptvPlaylist(CATEGORY_PLAYLISTS.Sports, 'Sports', true);
@@ -853,36 +911,35 @@
         const isCurrent = currentChannel && currentChannel.id === ch.id;
         const isFav = favorites.includes(ch.id);
         const isHttps = /^https:\/\//i.test(ch.url);
-        const needsOpenTab = !isHttps || openTabRecommendedUrls.has(ch.url);
+        const needsOpenTab = failedChannelIds.has(ch.id) || !isHttps;
         const initials = getInitials(ch.name);
         const logoHtml = ch.logo
-          ? `<img src="${escapeHtml(ch.logo)}" alt="${escapeHtml(ch.name)}" loading="lazy" class="w-full h-full object-contain p-2" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" /><span class="hidden text-xl sm:text-2xl font-extrabold tracking-wide ${isCurrent ? 'text-rose-400' : 'text-slate-300'}">${initials}</span>`
-          : `<span class="text-xl sm:text-2xl font-extrabold tracking-wide ${isCurrent ? 'text-rose-400' : 'text-slate-300'}">${initials}</span>`;
+          ? `<img src="${escapeHtml(ch.logo)}" alt="${escapeHtml(ch.name)}" class="w-full h-full object-contain p-1.5" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" /><span class="hidden text-2xl sm:text-3xl font-extrabold tracking-wide ${isCurrent ? 'text-rose-400' : 'text-slate-300'}">${initials}</span>`
+          : `<span class="text-2xl sm:text-3xl font-extrabold tracking-wide ${isCurrent ? 'text-rose-400' : 'text-slate-300'}">${initials}</span>`;
 
         return `
-          <article class="flex flex-col justify-between bg-surface-900 border rounded-2xl p-2 sm:p-3 transition ${isCurrent ? 'border-rose-500/80 bg-rose-500/5 shadow-lg shadow-rose-500/10' : 'border-slate-800/90 hover:border-slate-700'}">
-            <div class="relative w-full h-[76px] sm:h-[88px] rounded-xl bg-gradient-to-br from-surface-850 to-surface-800 border border-slate-700/70 flex items-center justify-center overflow-hidden">
+          <article class="flex flex-col justify-between bg-surface-900 border rounded-2xl p-2 sm:p-2.5 transition ${isCurrent ? 'border-rose-500/70 bg-rose-500/5' : 'border-slate-800/90 hover:border-slate-700'}">
+            <div class="relative w-full h-24 sm:h-28 rounded-xl bg-gradient-to-br from-surface-800 via-surface-850 to-surface-950 border border-slate-700/70 flex items-center justify-center overflow-hidden">
               ${logoHtml}
+              <span class="absolute top-1.5 left-1.5 inline-flex items-center gap-1 text-[9px] font-bold px-1.5 py-0.5 rounded-full bg-black/70 text-live-500 border border-live-500/30 uppercase"><span class="w-1.5 h-1.5 rounded-full bg-live-500 live-dot"></span>LIVE</span>
+              ${!isHttps ? `<span class="absolute bottom-1.5 left-1.5 text-[9px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/90 text-black">HTTP/VLC</span>` : ''}
               <div class="absolute top-1.5 right-1.5 flex items-center gap-1">
-                ${admin ? `<button data-del-id="${escapeHtml(ch.id)}" class="del-btn px-1.5 py-0.5 rounded-lg bg-rose-600/85 hover:bg-rose-600 text-white text-[10px] font-bold backdrop-blur-sm">Del</button>` : ''}
-                <button data-fav-id="${escapeHtml(ch.id)}" class="fav-btn p-1.5 rounded-lg bg-surface-950/75 hover:bg-surface-950 backdrop-blur-sm border border-slate-700/60" aria-label="Toggle favorite">
-                  <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4 ${isFav ? 'text-rose-500 fill-rose-500' : 'text-slate-300'}" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                ${admin ? `<button data-del-id="${escapeHtml(ch.id)}" class="del-btn px-1.5 py-0.5 rounded bg-rose-600/90 hover:bg-rose-500 text-white text-[10px] font-bold">Del</button>` : ''}
+                <button data-fav-id="${escapeHtml(ch.id)}" class="fav-btn p-1 rounded-lg bg-black/60 backdrop-blur-sm border border-white/10">
+                  <svg class="w-4 h-4 ${isFav ? 'text-rose-500 fill-rose-500' : 'text-slate-200'}" fill="${isFav ? 'currentColor' : 'none'}" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                     <path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5 2 5.42 4.42 3 7.5 3c1.74 0 3.41.81 4.5 2.09C13.09 3.81 14.76 3 16.5 3 19.58 3 22 5.42 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z" stroke-linejoin="round"></path>
                   </svg>
                 </button>
               </div>
             </div>
-            <div class="mt-2 min-w-0">
+            <div class="mt-2 px-0.5 min-w-0">
               <h3 class="text-xs sm:text-sm font-bold text-white truncate">${escapeHtml(ch.name)}</h3>
-              <div class="flex items-center gap-1.5 mt-0.5 flex-wrap">
-                <span class="text-[10px] text-slate-400 truncate">${escapeHtml(ch.category || 'TV')}</span>
-                <span class="inline-flex items-center gap-0.5 text-[9px] font-bold text-live-500 uppercase"><span class="w-1 h-1 rounded-full bg-live-500 live-dot"></span>LIVE</span>
-                ${!isHttps ? `<span class="text-[9px] font-semibold px-1.5 py-0.5 rounded bg-amber-500/15 text-amber-300 border border-amber-500/30">HTTP/VLC</span>` : ''}
-              </div>
+              <p class="text-[10px] text-slate-400 truncate mt-0.5">${escapeHtml(ch.category || 'TV')}</p>
             </div>
-            <div class="mt-2 grid grid-cols-3 gap-1.5">
+            <div class="mt-2 relative grid grid-cols-3 gap-1.5 items-end">
+              ${needsOpenTab ? `<div class="col-span-3 flex justify-end pr-1 -mb-1"><span class="inline-flex items-center gap-0.5 text-[9px] font-bold text-sky-300 bg-sky-500/20 border border-sky-400/40 px-1.5 py-0.5 rounded-full">Tap <span class="arrow-down">↓</span></span></div>` : ''}
               <button data-play-id="${escapeHtml(ch.id)}" class="play-btn col-span-2 py-2 rounded-xl text-xs font-semibold active:scale-95 transition ${isCurrent ? 'bg-rose-600 text-white' : 'bg-surface-800 hover:bg-rose-600 text-slate-200 border border-slate-700/70'}">${isCurrent ? 'Watching' : '▶ Watch'}</button>
-              <button data-tab-url="${escapeHtml(ch.url)}" class="tab-btn py-2 rounded-xl text-xs font-semibold bg-sky-600/20 hover:bg-sky-600/35 text-sky-300 border border-sky-500/30 active:scale-95 transition">Tab</button>
+              <button data-tab-url="${escapeHtml(ch.url)}" class="tab-btn py-2 rounded-xl text-xs font-semibold active:scale-95 transition ${needsOpenTab ? 'open-tab-highlight ring-2 ring-sky-400 bg-sky-600 text-white font-bold' : 'bg-sky-600/20 hover:bg-sky-600/35 text-sky-300 border border-sky-500/30'}">${needsOpenTab ? 'Tab ↗' : 'Tab'}</button>
             </div>
           </article>
         `;
@@ -895,21 +952,25 @@
     }
 
     function playChannelById(id) { const ch = channels.find(c => c.id === id); if (ch) playChannel(ch); }
+    function openChannelTabById(id) { const ch = channels.find(c => c.id === id); if (ch?.url) openStreamUrlInTab(ch.url); else showToast('No URL available'); }
 
-    function updateOpenTabHint(show) {
-      const hint = document.getElementById('barOpenTabHint');
+    function updateOpenTabHint() {
       const btn = document.getElementById('barOpenTabBtn');
-      if (hint) hint.classList.toggle('hidden', !show);
-      if (btn) btn.classList.toggle('ring-2', show);
-      if (btn) btn.classList.toggle('ring-amber-400', show);
+      const arrow = document.getElementById('barOpenTabArrow');
+      if (!btn || !arrow) return;
+      const shouldHighlight = Boolean(currentChannel && (failedChannelIds.has(currentChannel.id) || !/^https:\/\//i.test(currentChannel.url)));
+      arrow.classList.toggle('hidden', !shouldHighlight);
+      btn.classList.toggle('ring-2', shouldHighlight);
+      btn.classList.toggle('ring-sky-400', shouldHighlight);
+      btn.classList.toggle('open-tab-highlight', shouldHighlight);
     }
 
     function playChannel(channel) {
       currentChannel = channel;
       playerSection.classList.remove('hidden');
       updateNowPlayingUI();
+      updateOpenTabHint();
       updateMobileLauncherLinks(channel.url);
-      updateOpenTabHint(false);
       renderChannels();
       if (window.innerWidth < 640) window.scrollTo({ top: 0, behavior: 'smooth' });
       loadingOverlay.classList.remove('hidden');
@@ -920,56 +981,27 @@
       if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
       const url = channel.url;
       if (Hls.isSupported() && url.includes('.m3u8')) {
-        let networkRetried = false;
-        hlsInstance = new Hls({
-          enableWorker: true,
-          lowLatencyMode: false,
-          backBufferLength: 60,
-          manifestLoadingMaxRetry: 3,
-          levelLoadingMaxRetry: 3,
-          fragLoadingMaxRetry: 3,
-          fragLoadingTimeOut: 12000
-        });
+        hlsInstance = new Hls({ enableWorker: true, lowLatencyMode: true, backBufferLength: 60 });
         hlsInstance.loadSource(url);
         hlsInstance.attachMedia(videoEl);
-        hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => {
-          videoEl.play().catch(() => {
-            loadingOverlay.classList.add('hidden');
-            nowPlayingStatus.textContent = 'Tap play';
-          });
-        });
+        hlsInstance.on(Hls.Events.MANIFEST_PARSED, () => videoEl.play().catch(() => { loadingOverlay.classList.add('hidden'); nowPlayingStatus.textContent = 'Tap play'; }));
         hlsInstance.on(Hls.Events.ERROR, (e, data) => {
           if (data.fatal) {
-            if (data.type === Hls.ErrorTypes.MEDIA_ERROR) {
-              hlsInstance.recoverMediaError();
-            } else if (data.type === Hls.ErrorTypes.NETWORK_ERROR && !networkRetried) {
-              networkRetried = true;
-              nowPlayingStatus.textContent = 'Retrying...';
-              hlsInstance.startLoad();
-            } else {
-              showStreamError('Stream blocked or offline here. Click Open Tab or VLC.');
-            }
+            if (data.type === Hls.ErrorTypes.MEDIA_ERROR) hlsInstance.recoverMediaError();
+            else showStreamError('Stream blocked or offline. Use Open Tab or VLC.');
           }
         });
-      } else if (videoEl.canPlayType('application/vnd.apple.mpegurl')) {
-        videoEl.src = url;
-        videoEl.play().catch(() => showStreamError('Tap play, or click Open Tab / VLC.'));
       } else {
         videoEl.src = url;
-        videoEl.play().catch(() => showStreamError('Cannot play here. Click Open Tab or VLC.'));
+        videoEl.play().catch(() => showStreamError('Tap play, Open Tab, or use VLC.'));
       }
     }
 
-    function retryCurrentStream() {
-      if (currentChannel) {
-        openTabRecommendedUrls.delete(currentChannel.url);
-        playChannel(currentChannel);
-      }
-    }
+    function retryCurrentStream() { if (currentChannel) playChannel(currentChannel); }
     function closePlayer() {
       if (hlsInstance) { hlsInstance.destroy(); hlsInstance = null; }
       videoEl.pause(); videoEl.removeAttribute('src');
-      currentChannel = null; updateMobileLauncherLinks(''); updateOpenTabHint(false);
+      currentChannel = null; updateMobileLauncherLinks('');
       playerSection.classList.add('hidden'); renderChannels();
     }
     function toggleFullscreen() {
@@ -979,25 +1011,21 @@
       } else document.exitFullscreen();
     }
     function showStreamError(msg) {
-      if (currentChannel?.url) {
-        openTabRecommendedUrls.add(currentChannel.url);
-        renderChannels();
-      }
-      updateOpenTabHint(true);
       loadingOverlay.classList.add('hidden');
       errorOverlay.classList.remove('hidden');
       liveBadge.classList.add('hidden');
       errorMessage.textContent = msg;
-      nowPlayingStatus.textContent = 'Use Open Tab 👉';
+      nowPlayingStatus.textContent = 'Offline — Tap Open Tab';
+      if (currentChannel?.id) failedChannelIds.add(currentChannel.id);
+      updateOpenTabHint();
+      renderChannels();
     }
     function updateNowPlayingUI() {
       if (!currentChannel) return;
       nowPlayingName.textContent = currentChannel.name;
       nowPlayingCategory.textContent = currentChannel.category || 'TV';
       const initials = getInitials(currentChannel.name);
-      nowPlayingAvatar.innerHTML = currentChannel.logo
-        ? `<img src="${escapeHtml(currentChannel.logo)}" alt="${escapeHtml(currentChannel.name)}" class="w-full h-full object-contain p-1" onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');" /><span class="hidden">${initials}</span>`
-        : initials;
+      nowPlayingAvatar.textContent = initials;
       const isFav = favorites.includes(currentChannel.id);
       favoriteToggleIcon.setAttribute('fill', isFav ? 'currentColor' : 'none');
       favoriteToggleIcon.classList.toggle('text-rose-500', isFav);
