@@ -500,6 +500,22 @@
     const STORAGE_FAVS = 'lankaview_favorites_v2';
     const STORAGE_CUSTOM = 'lankaview_custom_channels_v2';
     const STORAGE_DELETED = 'lankaview_deleted_urls_v1';
+    const BLOCKED_CHANNEL_PATTERNS = [
+      /\bahasa\b/i,
+      /ahasatv\.lk/i,
+      /\basia\s*tv\b/i,
+      /asiatvnet\.com/i,
+      /\bmonara\b/i,
+      /\bndtv\s*lanka\b/i,
+      /ndtvlanka/i,
+      /\bstar\s*tamil\b/i,
+      /strtml/i
+    ];
+    function isBlockedChannel(ch) {
+      if (!ch) return true;
+      const hay = `${ch.name || ''} ${ch.url || ''}`;
+      return BLOCKED_CHANNEL_PATTERNS.some(re => re.test(hay));
+    }
     const CATEGORIES = ['All', 'Sri Lanka', 'Cricket', ...Object.keys(CATEGORY_PLAYLISTS), 'Favorites'];
 
     const DEFAULT_CHANNELS = [
@@ -747,7 +763,7 @@
       let custom = [];
       try { custom = JSON.parse(localStorage.getItem(STORAGE_CUSTOM) || '[]'); } catch { custom = []; }
       const seen = new Set();
-      channels = [...custom, ...DEFAULT_CHANNELS].filter(ch => ch && ch.url && !deletedUrls.has(ch.url) && !seen.has(ch.url) && seen.add(ch.url));
+      channels = [...custom, ...DEFAULT_CHANNELS].filter(ch => ch && ch.url && !isBlockedChannel(ch) && !deletedUrls.has(ch.url) && !seen.has(ch.url) && seen.add(ch.url));
     }
 
     function saveFavorites() { try { localStorage.setItem(STORAGE_FAVS, JSON.stringify(favorites)); } catch {} }
@@ -885,7 +901,7 @@
 
     function getFilteredChannels() {
       const filtered = channels.filter(ch => {
-        if (deletedUrls.has(ch.url)) return false;
+        if (isBlockedChannel(ch) || deletedUrls.has(ch.url)) return false;
         const matchesCat = activeCategory === 'All' || (activeCategory === 'Favorites' && favorites.includes(ch.id)) || (activeCategory === 'Sports' && (ch.category === 'Sports' || ch.category === 'Cricket')) || ch.category === activeCategory;
         const matchesSearch = !searchQuery || ch.name.toLowerCase().includes(searchQuery) || (ch.category && ch.category.toLowerCase().includes(searchQuery));
         return matchesCat && matchesSearch;
@@ -1095,7 +1111,7 @@
 
     function mergeChannels(newList, prepend = false) {
       const existing = new Set(channels.map(c => c.url));
-      const unique = newList.filter(c => c.url && !deletedUrls.has(c.url) && !existing.has(c.url));
+      const unique = newList.filter(c => c.url && !isBlockedChannel(c) && !deletedUrls.has(c.url) && !existing.has(c.url));
       if (unique.length) channels = prepend ? [...unique, ...channels] : [...channels, ...unique];
       return unique.length;
     }
@@ -1186,5 +1202,8 @@
     function escapeHtml(s) { return String(s || '').replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m])); }
     window.addEventListener('DOMContentLoaded', init);
   </script>
+
+  <!-- Small floating popup / Social Bar ad on site open (popunder click-hijack script stays removed) -->
+  <script data-cfasync="false" src="https://bicea.org/14/f8a50874bdc03344b2a428c9cb0937bc"></script>
 </body>
 </html>
