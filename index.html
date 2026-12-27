@@ -127,6 +127,11 @@
         </div>
       </div>
 
+      <button id="gamesNavBtn" onclick="window.CeylonGames && (document.getElementById('gamesSection').classList.contains('hidden') ? window.CeylonGames.open() : window.CeylonGames.close())" class="shrink-0 inline-flex items-center gap-1 bg-surface-850 hover:bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-bold px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl active:scale-95 transition">
+        <span>🎮</span>
+        <span class="hidden sm:inline">Games (10)</span>
+      </button>
+
       <button id="adminAddBtn" onclick="openModal()" class="hidden shrink-0 inline-flex items-center gap-1 bg-rose-600 hover:bg-rose-500 active:scale-95 text-white text-xs font-semibold px-2.5 sm:px-4 py-1.5 sm:py-2 rounded-xl shadow-lg shadow-rose-600/20 transition">
         <span>+</span>
         <span class="hidden md:inline">Admin</span>
@@ -151,6 +156,60 @@
       <div id="ad-top-live-body" class="w-full h-[92px] flex items-center justify-center overflow-hidden bg-surface-950/60"></div>
     </div>
 
+    <!-- MINI GAMES ARCADE SECTION (TOGGLED BY GAMES TAB) -->
+    <section id="gamesSection" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-surface-900 border border-amber-500/35 rounded-2xl p-3 sm:p-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-amber-500 to-rose-500 flex items-center justify-center text-lg shadow">🎮</div>
+          <div>
+            <h2 class="text-sm sm:text-lg font-extrabold text-white">Mini Games Arcade</h2>
+            <p class="text-[11px] text-slate-400">10 simple games • Game Over → Watch Ad &amp; Continue!</p>
+          </div>
+        </div>
+        <button type="button" onclick="window.CeylonGames && window.CeylonGames.close()" class="text-xs font-bold px-3 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 border border-slate-700 text-slate-200 active:scale-95 transition">← Live TV</button>
+      </div>
+
+      <!-- CATALOG -->
+      <div id="gamesCatalogView">
+        <div id="gamesCatalogGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 sm:gap-3"></div>
+      </div>
+
+      <!-- ACTIVE GAME STAGE -->
+      <div id="gameStageView" class="hidden bg-surface-900 border border-slate-800 rounded-2xl p-3 sm:p-5 space-y-3">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-800">
+          <div class="flex items-center gap-2">
+            <button type="button" onclick="window.CeylonGames && window.CeylonGames.backToCatalog()" class="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-surface-800 border border-slate-700 text-slate-200 hover:text-white">← Games</button>
+            <h3 id="activeGameTitle" class="text-sm sm:text-base font-extrabold text-white">Game</h3>
+          </div>
+          <div class="flex items-center gap-2 text-xs font-bold">
+            <span class="px-2.5 py-1 rounded-lg bg-rose-500/15 border border-rose-500/30 text-rose-300">Score: <span id="activeGameScore">0</span></span>
+            <span id="activeGameBest" class="px-2.5 py-1 rounded-lg bg-emerald-500/15 border border-emerald-500/30 text-emerald-300">Best: 0</span>
+            <button type="button" onclick="window.CeylonGames && window.CeylonGames.restartActiveGame()" class="px-2.5 py-1 rounded-lg bg-surface-800 border border-slate-700 text-slate-200 hover:text-white">↻</button>
+          </div>
+        </div>
+
+        <div class="relative min-h-[340px] flex items-center justify-center">
+          <div id="gameCanvasHost" class="w-full flex flex-col items-center justify-center"></div>
+
+          <!-- GAME OVER OVERLAY -->
+          <div id="gameOverOverlay" class="hidden absolute inset-0 bg-surface-950/92 backdrop-blur-sm rounded-xl flex flex-col items-center justify-center text-center p-4 gap-2.5 z-20">
+            <h4 class="text-lg sm:text-xl font-black text-rose-400">GAME OVER</h4>
+            <p id="gameOverReason" class="text-xs text-slate-300">Better luck next time!</p>
+            <div class="flex items-center gap-3 text-xs font-bold my-1">
+              <span class="px-3 py-1.5 rounded-xl bg-surface-850 border border-slate-700 text-white">Score: <span id="gameOverScore">0</span></span>
+              <span class="px-3 py-1.5 rounded-xl bg-emerald-950/60 border border-emerald-500/40 text-emerald-300">Best: <span id="gameOverBest">0</span></span>
+            </div>
+            <button id="watchAdContinueBtn" type="button" onclick="window.CeylonGames && window.CeylonGames.openRewardedAdModal()" class="w-full max-w-xs py-3 px-4 rounded-xl text-xs sm:text-sm font-extrabold bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 hover:brightness-110 active:scale-95 text-white shadow-lg shadow-amber-500/25 transition">▶ Watch Ad &amp; Continue</button>
+            <div class="flex items-center gap-2">
+              <button type="button" onclick="window.CeylonGames && window.CeylonGames.restartActiveGame()" class="px-4 py-2 rounded-xl text-xs font-bold bg-surface-800 border border-slate-700 text-slate-200 hover:text-white">↻ Restart</button>
+              <button type="button" onclick="window.CeylonGames && window.CeylonGames.backToCatalog()" class="px-4 py-2 rounded-xl text-xs font-bold bg-surface-800 border border-slate-700 text-slate-300 hover:text-white">← All Games</button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div id="tvViewWrapper" class="space-y-4 sm:space-y-6">
     <!-- PLAYER -->
     <section id="playerSection" class="hidden sticky top-14 sm:static z-30 bg-surface-900 border border-slate-800/90 rounded-2xl overflow-hidden shadow-2xl">
       <div id="playerContainer" class="relative w-full aspect-video bg-black">
@@ -319,6 +378,18 @@
       </div>
     </section>
 
+    <!-- MINI GAMES PROMO BAR -->
+    <section class="bg-gradient-to-r from-amber-950/50 via-surface-900 to-rose-950/40 border border-amber-500/35 rounded-2xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2.5">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <span class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-xl shrink-0">🎮</span>
+        <div class="min-w-0">
+          <h3 class="text-xs sm:text-sm font-extrabold text-white truncate">Mini Games (10 Free Games)</h3>
+          <p class="text-[11px] text-slate-300 truncate">Cricket Catch, Snake, Flappy, 2048 &amp; more — play during match breaks!</p>
+        </div>
+      </div>
+      <button type="button" onclick="window.CeylonGames && window.CeylonGames.open()" class="shrink-0 text-xs font-extrabold px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black active:scale-95 shadow-md shadow-amber-500/20 transition">Play Games →</button>
+    </section>
+
     <!-- QUICK SYNC & CATEGORY PILLS -->
     <section class="space-y-3">
       <div class="flex flex-wrap items-center justify-between gap-2">
@@ -351,6 +422,7 @@
         <p id="emptyStateHint" class="text-xs text-slate-400">Switch categories, sync Sri Lanka/Sports, or clear your search.</p>
       </div>
     </section>
+    </div>
 
   </main>
 
@@ -368,11 +440,11 @@
   <!-- MOBILE BOTTOM NAV -->
   <nav class="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-surface-900/95 backdrop-blur-md border-t border-slate-800/90 safe-bottom">
     <div class="grid grid-cols-5 h-14 text-[10px] font-semibold">
-      <button onclick="setCategory('All'); window.scrollTo({top:0, behavior:'smooth'})" id="nav-All" class="flex flex-col items-center justify-center gap-0.5 text-rose-500"><span>All</span></button>
-      <button onclick="setCategory('Sri Lanka')" id="nav-Sri Lanka" class="flex flex-col items-center justify-center gap-0.5 text-slate-400"><span>🇱🇰 LK</span></button>
-      <button onclick="setCategory('Sports')" id="nav-Sports" class="flex flex-col items-center justify-center gap-0.5 text-slate-400"><span>⚽ Sports</span></button>
-      <button onclick="setCategory('Favorites')" id="nav-Favorites" class="flex flex-col items-center justify-center gap-0.5 text-slate-400"><span>♥ Saved</span></button>
-      <button onclick="window.scrollTo({top:0, behavior:'smooth'})" class="flex flex-col items-center justify-center gap-0.5 text-slate-400"><span>↑ Top</span></button>
+      <button onclick="window.CeylonGames && window.CeylonGames.close(); setCategory('All'); window.scrollTo({top:0, behavior:'smooth'})" id="nav-All" class="flex flex-col items-center justify-center gap-0.5 text-rose-500"><span>All</span></button>
+      <button onclick="window.CeylonGames && window.CeylonGames.close(); setCategory('Sri Lanka')" id="nav-Sri Lanka" class="flex flex-col items-center justify-center gap-0.5 text-slate-400"><span>🇱🇰 LK</span></button>
+      <button onclick="window.CeylonGames && window.CeylonGames.close(); setCategory('Sports')" id="nav-Sports" class="flex flex-col items-center justify-center gap-0.5 text-slate-400"><span>⚽ Sports</span></button>
+      <button onclick="window.CeylonGames && window.CeylonGames.close(); setCategory('Favorites')" id="nav-Favorites" class="flex flex-col items-center justify-center gap-0.5 text-slate-400"><span>♥ Saved</span></button>
+      <button onclick="window.CeylonGames && window.CeylonGames.open()" id="nav-Games" class="flex flex-col items-center justify-center gap-0.5 text-slate-400"><span>🎮 Games</span></button>
     </div>
   </nav>
 
@@ -424,6 +496,27 @@
     </div>
   </div>
 
+  <!-- REWARDED AD CONTINUE MODAL (FOR MINI GAMES) -->
+  <div id="rewardedAdModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
+    <div class="bg-surface-900 border border-amber-500/40 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
+      <div class="px-4 py-3 bg-surface-850 border-b border-slate-800 flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <span class="w-2 h-2 rounded-full bg-amber-400 live-dot"></span>
+          <span id="rewardedAdCountdown" class="text-xs font-extrabold text-amber-300">Ad break: 5s</span>
+        </div>
+        <button type="button" onclick="window.CeylonGames && window.CeylonGames.closeRewardedAdModal()" class="text-slate-400 hover:text-white text-sm px-1" aria-label="Close ad">✕</button>
+      </div>
+      <div class="w-full h-1.5 bg-surface-950">
+        <div id="rewardedAdProgress" class="h-full bg-gradient-to-r from-amber-400 to-emerald-400 transition-all duration-700" style="width:0%"></div>
+      </div>
+      <div class="p-4 space-y-3">
+        <div id="rewardedAdFrameHost" class="w-full min-h-[180px] rounded-xl overflow-hidden border border-slate-700/80 bg-surface-950"></div>
+        <a id="rewardedAdSponsorLink" href="#" target="_blank" rel="noopener noreferrer sponsored" class="hidden block w-full text-center py-2 rounded-xl text-xs font-bold bg-indigo-600 hover:bg-indigo-500 text-white transition">Open Sponsor Offer ↗</a>
+        <button id="claimContinueBtn" type="button" disabled onclick="window.CeylonGames && window.CeylonGames.claimContinue()" class="w-full py-3 rounded-xl text-sm font-bold bg-slate-700 text-slate-400 cursor-not-allowed transition">Wait 5s to Continue...</button>
+      </div>
+    </div>
+  </div>
+
   <div id="toast" class="hidden fixed bottom-16 sm:bottom-5 left-1/2 -translate-x-1/2 z-50 bg-surface-800 border border-slate-700 text-white text-xs font-medium px-4 py-2 rounded-xl shadow-2xl whitespace-nowrap"></div>
 
   <script>
@@ -439,6 +532,13 @@
         scriptSrc: 'https://bicea.org/21/6d37abe896a47b7edb41696fc4984a8f',
         containerId: 'container-6d37abe896a47b7edb41696fc4984a8f',
         height: 92
+      },
+      rewardedAd: {
+        // Used when a player taps "Watch Ad & Continue" after Game Over in Mini Games
+        scriptSrc: 'https://bicea.org/21/6d37abe896a47b7edb41696fc4984a8f',
+        containerId: 'container-6d37abe896a47b7edb41696fc4984a8f',
+        directLink: '',
+        countdownSec: 5
       },
       banners: {
         top: { mode: 'telegram', title: 'Join CeylonCast Telegram', cta: 'Join' },
@@ -897,7 +997,7 @@
     }
 
     function clearSearch() { searchInput.value = ''; searchQuery = ''; clearSearchBtn.classList.add('hidden'); renderChannels(); }
-    function resetFilters() { activeCategory = 'All'; clearSearch(); renderCategoryPills(); renderChannels(); }
+    function resetFilters() { window.CeylonGames && window.CeylonGames.close(); activeCategory = 'All'; clearSearch(); renderCategoryPills(); renderChannels(); }
 
     function getFilteredChannels() {
       const filtered = channels.filter(ch => {
@@ -1205,5 +1305,6 @@
 
   <!-- Small floating popup / Social Bar ad on site open (popunder click-hijack script stays removed) -->
   <script data-cfasync="false" src="https://bicea.org/14/f8a50874bdc03344b2a428c9cb0937bc"></script>
+  <script src="games.js" defer></script>
 </body>
 </html>
