@@ -345,24 +345,29 @@
         </div>
 
         <div id="cricketEventsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
-          <!-- LIVE MATCH BANNER & COUNTDOWN (EDITABLE IN #admin -> Match) -->
-          <div id="liveMatchBanner" class="sm:col-span-2 lg:col-span-3 bg-gradient-to-r from-emerald-950/60 via-surface-850 to-indigo-950/60 border border-emerald-500/40 rounded-2xl p-3.5 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
-            <div class="space-y-1 min-w-0">
-              <div class="flex flex-wrap items-center gap-2">
-                <span id="matchBadgeText" class="inline-flex items-center gap-1 text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">🏏 MATCH</span>
-                <span id="matchVenueText" class="text-[11px] font-medium text-slate-400 truncate"></span>
+          <!-- LIVE MATCH BANNER & AUTO COUNTDOWN (ESPN LIVE + #admin -> Match override) -->
+          <div id="liveMatchBanner" class="sm:col-span-2 lg:col-span-3 bg-gradient-to-r from-emerald-950/60 via-surface-850 to-indigo-950/60 border border-emerald-500/40 rounded-2xl p-3.5 sm:p-4 space-y-3">
+            <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+              <div class="space-y-1 min-w-0">
+                <div class="flex flex-wrap items-center gap-2">
+                  <span id="matchBadgeText" class="inline-flex items-center gap-1 text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40">⏳ NEXT MATCH</span>
+                  <span id="matchSeriesText" class="text-[10px] font-bold text-emerald-300 truncate">Auto-Updating Cricket Schedule</span>
+                  <button type="button" onclick="refreshAutoMatches(true)" title="Refresh latest cricket schedule" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-surface-900/90 border border-slate-700 text-slate-300 hover:text-white active:scale-95 transition">↻</button>
+                </div>
+                <h3 id="matchTitleText" class="text-sm sm:text-lg font-extrabold text-white truncate">Loading next cricket match...</h3>
+                <p id="matchVenueText" class="text-[11px] font-medium text-slate-400 truncate"></p>
               </div>
-              <h3 id="matchTitleText" class="text-sm sm:text-lg font-extrabold text-white truncate">Sri Lanka vs India — Live Cricket</h3>
-            </div>
-            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
-              <div id="matchCountdownWrap" class="flex items-center gap-1.5 text-center">
-                <div class="bg-surface-950/90 border border-slate-700/80 rounded-xl px-2.5 py-1.5 min-w-[46px]"><div id="cdDays" class="text-sm sm:text-base font-black text-white leading-none">00</div><div class="text-[8px] font-bold text-slate-400 uppercase mt-0.5">Days</div></div>
-                <div class="bg-surface-950/90 border border-slate-700/80 rounded-xl px-2.5 py-1.5 min-w-[46px]"><div id="cdHours" class="text-sm sm:text-base font-black text-white leading-none">00</div><div class="text-[8px] font-bold text-slate-400 uppercase mt-0.5">Hrs</div></div>
-                <div class="bg-surface-950/90 border border-slate-700/80 rounded-xl px-2.5 py-1.5 min-w-[46px]"><div id="cdMins" class="text-sm sm:text-base font-black text-white leading-none">00</div><div class="text-[8px] font-bold text-slate-400 uppercase mt-0.5">Min</div></div>
-                <div class="bg-surface-950/90 border border-slate-700/80 rounded-xl px-2.5 py-1.5 min-w-[46px]"><div id="cdSecs" class="text-sm sm:text-base font-black text-amber-300 leading-none">00</div><div class="text-[8px] font-bold text-slate-400 uppercase mt-0.5">Sec</div></div>
+              <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+                <div id="matchCountdownWrap" class="hidden flex items-center gap-1.5 text-center">
+                  <div class="bg-surface-950/90 border border-slate-700/80 rounded-xl px-2.5 py-1.5 min-w-[46px]"><div id="cdDays" class="text-sm sm:text-base font-black text-white leading-none">00</div><div class="text-[8px] font-bold text-slate-400 uppercase mt-0.5">Days</div></div>
+                  <div class="bg-surface-950/90 border border-slate-700/80 rounded-xl px-2.5 py-1.5 min-w-[46px]"><div id="cdHours" class="text-sm sm:text-base font-black text-white leading-none">00</div><div class="text-[8px] font-bold text-slate-400 uppercase mt-0.5">Hrs</div></div>
+                  <div class="bg-surface-950/90 border border-slate-700/80 rounded-xl px-2.5 py-1.5 min-w-[46px]"><div id="cdMins" class="text-sm sm:text-base font-black text-white leading-none">00</div><div class="text-[8px] font-bold text-slate-400 uppercase mt-0.5">Min</div></div>
+                  <div class="bg-surface-950/90 border border-slate-700/80 rounded-xl px-2.5 py-1.5 min-w-[46px]"><div id="cdSecs" class="text-sm sm:text-base font-black text-amber-300 leading-none">00</div><div class="text-[8px] font-bold text-slate-400 uppercase mt-0.5">Sec</div></div>
+                </div>
+                <button id="matchWatchBtn" type="button" onclick="playConfiguredMatchStream()" class="hidden text-xs font-extrabold px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-95 text-white shadow-lg shadow-rose-600/30 transition">▶ Watch Match</button>
               </div>
-              <button id="matchWatchBtn" type="button" onclick="playConfiguredMatchStream()" class="hidden text-xs font-extrabold px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-95 text-white shadow-lg shadow-rose-600/30 transition">▶ Watch Match</button>
             </div>
+            <div id="matchUpNextStrip" class="hidden flex items-center gap-2 overflow-x-auto no-scrollbar pt-2 border-t border-slate-700/60"></div>
           </div>
 
           <div class="sm:col-span-2 lg:col-span-3 bg-gradient-to-br from-rose-950/50 via-surface-850 to-amber-950/30 border border-rose-500/35 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
@@ -606,7 +611,7 @@
           <input id="matchStreamInput" type="url" placeholder="Official .m3u8 stream URL (optional)" class="w-full bg-surface-850 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
           <div class="flex gap-2">
             <button type="button" onclick="saveMatchBannerConfig()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2.5 rounded-xl">Save Match</button>
-            <button type="button" onclick="resetMatchBannerConfig()" class="bg-surface-800 border border-slate-700 text-slate-200 text-xs font-semibold px-4 py-2.5 rounded-xl">Reset</button>
+            <button type="button" onclick="resetMatchBannerConfig()" class="bg-surface-800 border border-slate-700 text-slate-200 text-xs font-semibold px-4 py-2.5 rounded-xl">Auto Mode</button>
           </div>
         </div>
 
