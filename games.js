@@ -3,8 +3,6 @@
   'use strict';
 
   const BEST_PREFIX = 'ceyloncast_best_';
-  const STORAGE_PLAYER = 'ceyloncast_player_name_v1';
-  const STORAGE_BOARD = 'ceyloncast_leaderboard_v1';
   const MAX_CONTINUES = 2;
 
   function getBest(id) {
@@ -14,143 +12,9 @@
     const prev = getBest(id);
     if (score > prev) {
       try { localStorage.setItem(BEST_PREFIX + id, String(score)); } catch {}
-      recordLeaderboardScore(id, score);
       return score;
     }
     return prev;
-  }
-
-  /* ---------- Player Name & Unique Leaderboard Store ---------- */
-  function normalizeKey(name) {
-    return String(name || '').trim().toLowerCase().replace(/[^a-z0-9_]/g, '');
-  }
-  function getPlayerName() {
-    try { return (localStorage.getItem(STORAGE_PLAYER) || '').trim(); } catch { return ''; }
-  }
-  function setPlayerNameLocal(name) {
-    try { localStorage.setItem(STORAGE_PLAYER, name.trim()); } catch {}
-  }
-  function getFirebaseBase() {
-    const cfg = (typeof LEADERBOARD_CONFIG !== 'undefined' && LEADERBOARD_CONFIG) || {};
-    const url = String(cfg.firebaseUrl || '').trim().replace(/\/+$/, '');
-    return /^https:\/\/[^/]+/i.test(url) ? url : '';
-  }
-  function loadLocalBoard() {
-    try { return JSON.parse(localStorage.getItem(STORAGE_BOARD) || '{}') || {}; } catch { return {}; }
-  }
-  function saveLocalBoard(board) {
-    try { localStorage.setItem(STORAGE_BOARD, JSON.stringify(board)); } catch {}
-  }
-
-  async function fetchBoard() {
-    const fb = getFirebaseBase();
-    if (fb) {
-      try {
-        const res = await fetch(`${fb}/players.json`, { cache: 'no-store' });
-        if (res.ok) {
-          const data = await res.json();
-          if (data && typeof data === 'object') {
-            saveLocalBoard(data);
-            return { data, isGlobal: true };
-          }
-          return { data: {}, isGlobal: true };
-        }
-      } catch {}
-    }
-    return { data: loadLocalBoard(), isGlobal: false };
-  }
-
-  async function registerPlayerNameRemoteOrLocal(rawName) {
-    const name = String(rawName || '').trim().replace(/\s+/g, ' ');
-    if (name.length < 3 || name.length > 16) {
-      return { ok: false, error: 'නම අකුරු 3 - 16 අතර වෙන්න ඕන.' };
-    }
-    if (!/^[a-zA-Z0-9 _-]+$/.test(name)) {
-      return { ok: false, error: 'English letters, numbers, space, _ හෝ - විතරක් දාන්න.' };
-    }
-    const key = normalizeKey(name);
-    if (!key || key.length < 3) {
-      return { ok: false, error: 'වලංගු නමක් දාන්න (minimum 3 letters/numbers).' };
-    }
-
-    const currentName = getPlayerName();
-    const currentKey = normalizeKey(currentName);
-    const fb = getFirebaseBase();
-
-    if (fb) {
-      try {
-        const chk = await fetch(`${fb}/players/${encodeURIComponent(key)}.json`, { cache: 'no-store' });
-        if (chk.ok) {
-          const existing = await chk.json();
-          if (existing && key !== currentKey) {
-            return { ok: false, error: `"${name}" නම දැනටමත් වෙන කෙනෙක් අරගෙන! වෙනත් නමක් දාන්න.` };
-          }
-          const payload = existing || { name, scores: {}, updatedAt: Date.now() };
-          payload.name = name;
-          payload.updatedAt = Date.now();
-          await fetch(`${fb}/players/${encodeURIComponent(key)}.json`, {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify(payload)
-          });
-          const board = loadLocalBoard();
-          board[key] = payload;
-          saveLocalBoard(board);
-          setPlayerNameLocal(name);
-          return { ok: true, name, isGlobal: true };
-        }
-      } catch {}
-    }
-
-    const board = loadLocalBoard();
-    if (board[key] && key !== currentKey) {
-      return { ok: false, error: `"${name}" නම දැනටමත් අරගෙන! වෙනත් නමක් දාන්න.` };
-    }
-    const entry = board[key] || { name, scores: {}, updatedAt: Date.now() };
-    entry.name = name;
-    entry.updatedAt = Date.now();
-    // Seed existing local best scores
-    GAMES.forEach(g => {
-      const b = getBest(g.id);
-      if (b > (entry.scores?.[g.id] || 0)) {
-        entry.scores = entry.scores || {};
-        entry.scores[g.id] = b;
-      }
-    });
-    board[key] = entry;
-    saveLocalBoard(board);
-    setPlayerNameLocal(name);
-    return { ok: true, name, isGlobal: false };
-  }
-
-  function recordLeaderboardScore(gameId, score) {
-    const name = getPlayerName();
-    if (!name) return;
-    const key = normalizeKey(name);
-    if (!key) return;
-    const board = loadLocalBoard();
-    const entry = board[key] || { name, scores: {}, updatedAt: Date.now() };
-    entry.name = name;
-    entry.scores = entry.scores || {};
-    if (score > (entry.scores[gameId] || 0)) {
-      entry.scores[gameId] = score;
-      entry.updatedAt = Date.now();
-      board[key] = entry;
-      saveLocalBoard(board);
-      const fb = getFirebaseBase();
-      if (fb) {
-        fetch(`${fb}/players/${encodeURIComponent(key)}/scores/${encodeURIComponent(gameId)}.json`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(score)
-        }).catch(() => {});
-        fetch(`${fb}/players/${encodeURIComponent(key)}/name.json`, {
-          method: 'PUT',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(name)
-        }).catch(() => {});
-      }
-    }
   }
 
   /* ---------- Small Helpers ---------- */
@@ -913,12 +777,6 @@
 
   let activeGame = null, activeInstance = null, continuesUsed = 0, lastScore = 0, adTimer = 0, isPseudoFull = false;
 
-  function updatePlayerBadge() {
-    const el = document.getElementById('activePlayerNameBadge');
-    const name = getPlayerName();
-    if (el) el.textContent = name ? `👤 ${name}` : '👤 Set Name';
-  }
-
   function renderCatalog() {
     const grid = document.getElementById('gamesCatalogGrid');
     if (!grid) return;
@@ -944,105 +802,13 @@
     grid.querySelectorAll('.game-card').forEach(b => b.addEventListener('click', () => launchGame(b.dataset.gameId)));
   }
 
-  function populateLeaderboardFilter() {
-    const sel = document.getElementById('leaderboardGameFilter');
-    if (!sel || sel.options.length > 1) return;
-    GAMES.forEach(g => {
-      const opt = document.createElement('option');
-      opt.value = g.id;
-      opt.textContent = `${g.icon} ${g.name}`;
-      sel.appendChild(opt);
-    });
-  }
-
-  async function renderLeaderboard() {
-    populateLeaderboardFilter();
-    const listEl = document.getElementById('leaderboardList');
-    const modeEl = document.getElementById('leaderboardModeBadge');
-    const filter = document.getElementById('leaderboardGameFilter')?.value || 'overall';
-    if (!listEl) return;
-    listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-6">Loading scores...</p>';
-
-    const { data, isGlobal } = await fetchBoard();
-    if (modeEl) {
-      modeEl.textContent = isGlobal ? '🌐 Global Live' : '📱 Local Device (Add Firebase for Global)';
-      modeEl.className = isGlobal
-        ? 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40'
-        : 'text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30';
-    }
-
-    const meKey = normalizeKey(getPlayerName());
-    const rows = Object.entries(data || {}).map(([key, p]) => {
-      const scores = (p && p.scores) || {};
-      const val = filter === 'overall'
-        ? Object.values(scores).reduce((a, b) => a + (Number(b) || 0), 0)
-        : (Number(scores[filter]) || 0);
-      return { key, name: (p && p.name) || key, score: val };
-    }).filter(r => r.score > 0 || r.key === meKey).sort((a, b) => b.score - a.score).slice(0, 20);
-
-    if (!rows.length) {
-      listEl.innerHTML = '<p class="text-xs text-slate-400 text-center py-8">No scores yet! Play a game to claim #1 🏆</p>';
-      return;
-    }
-
-    listEl.innerHTML = rows.map((r, i) => {
-      const medal = i === 0 ? '🥇' : i === 1 ? '🥈' : i === 2 ? '🥉' : `#${i + 1}`;
-      const isMe = r.key === meKey;
-      return `
-        <div class="flex items-center justify-between gap-2 px-3 py-2.5 rounded-xl border ${isMe ? 'bg-amber-500/10 border-amber-400/50' : 'bg-surface-850 border-slate-800'}">
-          <div class="flex items-center gap-2.5 min-w-0">
-            <span class="w-7 text-center text-sm font-black text-slate-300 shrink-0">${medal}</span>
-            <span class="text-xs sm:text-sm font-bold text-white truncate">${r.name.replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]))}</span>
-            ${isMe ? '<span class="text-[9px] font-extrabold px-1.5 py-0.5 rounded bg-amber-400 text-black shrink-0">YOU</span>' : ''}
-          </div>
-          <span class="text-xs sm:text-sm font-extrabold text-emerald-400 shrink-0">${r.score} pts</span>
-        </div>
-      `;
-    }).join('');
-  }
-
-  function openNameModal(allowCancel = false) {
-    const modal = document.getElementById('playerNameModal');
-    const input = document.getElementById('playerNameInput');
-    const err = document.getElementById('playerNameError');
-    const cancel = document.getElementById('playerNameCancelBtn');
-    if (!modal || !input) return;
-    input.value = getPlayerName();
-    if (err) err.classList.add('hidden');
-    if (cancel) cancel.classList.toggle('hidden', !allowCancel);
-    modal.classList.remove('hidden');
-    setTimeout(() => input.focus(), 60);
-  }
-
-  async function submitPlayerName() {
-    const input = document.getElementById('playerNameInput');
-    const err = document.getElementById('playerNameError');
-    const btn = document.getElementById('playerNameSaveBtn');
-    if (!input || !btn) return;
-    btn.disabled = true;
-    btn.textContent = 'Checking...';
-    const res = await registerPlayerNameRemoteOrLocal(input.value);
-    btn.disabled = false;
-    btn.textContent = 'Save & Play 🎮';
-    if (!res.ok) {
-      if (err) { err.textContent = res.error; err.classList.remove('hidden'); }
-      return;
-    }
-    document.getElementById('playerNameModal')?.classList.add('hidden');
-    updatePlayerBadge();
-    renderCatalog();
-    if (!document.getElementById('gamesLeaderboardView')?.classList.contains('hidden')) renderLeaderboard();
-  }
-
   function launchGame(id) {
-    if (!getPlayerName()) { openNameModal(false); return; }
     const meta = GAMES.find(g => g.id === id);
     if (!meta) return;
     stopActiveGame();
     activeGame = meta; continuesUsed = 0; lastScore = 0;
 
     document.getElementById('gamesCatalogView')?.classList.add('hidden');
-    document.getElementById('gamesLeaderboardView')?.classList.add('hidden');
     document.getElementById('gameStageView')?.classList.remove('hidden');
     document.getElementById('gameOverOverlay')?.classList.add('hidden');
     document.getElementById('activeGameTitle').textContent = `${meta.icon} ${meta.name}`;
@@ -1125,17 +891,8 @@
   function backToCatalog() {
     stopActiveGame();
     document.getElementById('gameStageView')?.classList.add('hidden');
-    document.getElementById('gamesLeaderboardView')?.classList.add('hidden');
     document.getElementById('gamesCatalogView')?.classList.remove('hidden');
     renderCatalog();
-  }
-
-  function openLeaderboard() {
-    stopActiveGame();
-    document.getElementById('gameStageView')?.classList.add('hidden');
-    document.getElementById('gamesCatalogView')?.classList.add('hidden');
-    document.getElementById('gamesLeaderboardView')?.classList.remove('hidden');
-    renderLeaderboard();
   }
 
   function restartActiveGame() {
@@ -1226,9 +983,7 @@
       document.getElementById('gamesNavBtn')?.classList.remove('bg-surface-850', 'text-amber-300', 'border-amber-500/40');
       document.getElementById('nav-Games')?.classList.add('text-amber-400');
       document.getElementById('nav-Games')?.classList.remove('text-slate-400');
-      updatePlayerBadge();
       renderCatalog();
-      if (!getPlayerName()) openNameModal(false);
       window.scrollTo({ top: 0, behavior: 'smooth' });
     },
     close: function () {
@@ -1240,14 +995,9 @@
       document.getElementById('nav-Games')?.classList.remove('text-amber-400');
       document.getElementById('nav-Games')?.classList.add('text-slate-400');
       document.getElementById('gameStageView')?.classList.add('hidden');
-      document.getElementById('gamesLeaderboardView')?.classList.add('hidden');
       document.getElementById('gamesCatalogView')?.classList.remove('hidden');
     },
     backToCatalog,
-    openLeaderboard,
-    renderLeaderboard,
-    openNameModal,
-    submitPlayerName,
     toggleGameFullscreen,
     restartActiveGame,
     openRewardedAdModal,
