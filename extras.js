@@ -70,23 +70,265 @@
   }
 
   /* =====================================================
-     LIVE MATCH BANNER & COUNTDOWN (#admin -> Match)
+     AUTO-UPDATING LIVE CRICKET MATCH COUNTDOWN & SCORES
+     (Fetches today + next 3 days from ESPN public CORS JSON API;
+      automatically advances to the next upcoming match forever!)
      ===================================================== */
   const STORAGE_MATCH = 'ceyloncast_match_v1';
-  const DEFAULT_MATCH = {
-    badge: 'CRICKET LIVE HUB',
-    title: 'Sri Lanka vs India — International Cricket',
-    venue: 'Watch on Cricket Gold / DD Sports HD or set time in #admin → Match',
-    startIso: '',
-    streamUrl: ''
-  };
+  const STORAGE_AUTO_CACHE = 'ceyloncast_auto_matches_v1';
+  const ESPN_CRICKET_API = 'https://site.web.api.espn.com/apis/v2/scoreboard/header?sport=cricket';
+  const MAJOR_TEAMS_RE = /(sri lanka|india|australia|england|south africa|new zealand|pakistan|west indies|bangladesh|afghanistan|ireland|zimbabwe|scotland|netherlands|world cup|icc|ipl|bbl|psl|lpl|cpl|tour of| in |ashes)/i;
   let matchCountdownTimer = 0;
-  function getMatchConfig() {
-    try { return { ...DEFAULT_MATCH, ...(JSON.parse(localStorage.getItem(STORAGE_MATCH) || 'null') || {}) }; }
-    catch { return { ...DEFAULT_MATCH }; }
+  let autoRefreshTimer = 0;
+  let autoSchedule = { upcoming: [], live: [], fetchedAt: 0 };
+  let lastAdvanceFetch = 0;
+
+  function getManualMatchConfig() {
+    try { return JSON.parse(localStorage.getItem(STORAGE_MATCH) || 'null') || null; }
+    catch { return null; }
   }
+  function loadCachedAutoSchedule() {
+    try {
+      const c = JSON.parse(localStorage.getItem(STORAGE_AUTO_CACHE) || 'null');
+      if (c && Array.isArray(c.upcoming) && Array.isArray(c.live)) return c;
+    } catch {}
+    return { upcoming: [], live: [], fetchedAt: 0 };
+  }
+  function saveCachedAutoSchedule(sched) {
+    try { localStorage.setItem(STORAGE_AUTO_CACHE, JSON.stringify(sched)); } catch {}
+  }
+
+  function formatYmdUtc(offsetDays) {
+    const d = new Date(Date.now() + offsetDays * 86400000);
+    const y = d.getUTCFullYear();
+    const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+    const day = String(d.getUTCDate()).padStart(2, '0');
+    return `${y}${m}${day}`;
+  }
+
+  function matchPriority(ev) {
+    const text = `${ev.league || ''} ${ev.name || ''} ${ev.shortName || ''}`;
+    let p = 0;
+    if (/sri lanka|\bsl\b/i.test(text)) p += 100;
+    if (/india|\bind\b/i.test(text)) p += 60;
+    if (MAJOR_TEAMS_RE.test(text)) p += 40;
+    if (/women|-w\b/i.test(text)) p -= 5;
+    if (/premier league|world cup|champions|t20i|odi|test/i.test(text)) p += 20;
+    return p;
+  }
+
+  function normalizeEspnEvent(lg, ev) {
+    const comps = Array.isArray(ev.competitors) ? ev.competitors : [];
+    const scoreLine = comps
+      .filter(c => c && (c.score || c.abbreviation))
+      .map(c => c.score ? `${c.abbreviation || c.displayName} ${c.score}` : (c.abbreviation || c.displayName))
+      .join(' • ');
+    const startMs = ev.date ? new Date(ev.date).getTime() : 0;
+    return {
+      id: ev.id || `${ev.shortName}-${ev.date}`,
+      league: (lg && (lg.shortName || lg.name)) || 'Cricket',
+      name: (ev.name || ev.shortName || 'Cricket Match').replace(/\sv\s/g, ' vs '),
+      shortName: (ev.shortName || ev.name || '').replace(/\sv\s/g, ' vs '),
+      location: ev.location || '',
+      summary: ev.summary || '',
+      status: ev.status || 'pre', // pre | in | post
+      startMs,
+      scoreLine,
+      priority: matchPriority({ league: lg?.shortName || lg?.name, name: ev.name, shortName: ev.shortName })
+    };
+  }
+
+  async function refreshAutoMatches(showMsg = false) {
+    if (showMsg) toast('Updating cricket schedule...');
+    const urls = [
+      ESPN_CRICKET_API,
+      `${ESPN_CRICKET_API}&dates=${formatYmdUtc(1)}`,
+      `${ESPN_CRICKET_API}&dates=${formatYmdUtc(2)}`,
+      `${ESPN_CRICKET_API}&dates=${formatYmdUtc(3)}`
+    ];
+    const seen = new Set();
+    const upcoming = [];
+    const live = [];
+    try {
+      const results = await Promise.allSettled(urls.map(u => fetch(u, { cache: 'no-store' }).then(r => r.ok ? r.json() : null)));
+      let gotAny = false;
+      results.forEach(res => {
+        if (res.status !== 'fulfilled' || !res.value?.sports?.[0]?.leagues) return;
+        gotAny = true;
+        res.value.sports[0].leagues.forEach(lg => {
+          (lg.events || []).forEach(ev => {
+            const key = ev.id || `${ev.shortName}|${ev.date}`;
+            if (seen.has(key)) return;
+            seen.add(key);
+            const item = normalizeEspnEvent(lg, ev);
+            if (!item.startMs || isNaN(item.startMs)) return;
+            if (item.status === 'pre') upcoming.push(item);
+            else if (item.status === 'in' && !/result|complete|abandon/i.test(item.summary)) live.push(item);
+          });
+        });
+      });
+      if (!gotAny) throw new Error('No schedule data');
+
+      upcoming.sort((a, b) => a.startMs - b.startMs || b.priority - a.priority);
+      live.sort((a, b) => b.priority - a.priority || b.startMs - a.startMs);
+      autoSchedule = { upcoming, live, fetchedAt: Date.now() };
+      saveCachedAutoSchedule(autoSchedule);
+      renderMatchBannerState();
+      if (showMsg) toast(`Updated: ${upcoming.length} upcoming, ${live.length} live`);
+    } catch {
+      autoSchedule = loadCachedAutoSchedule();
+      renderMatchBannerState();
+      if (showMsg) toast('Could not reach live schedule API');
+    }
+  }
+
+  function pickNextUpcomingMatch() {
+    const now = Date.now();
+    const future = (autoSchedule.upcoming || []).filter(m => m.startMs > now);
+    if (!future.length) return null;
+    // Prefer a major match starting within the next 36h; otherwise earliest match
+    const majorSoon = future.filter(m => m.priority >= 40 && m.startMs - now <= 36 * 3600000);
+    if (majorSoon.length) {
+      // Pick the earliest Sri Lanka/India match within next 24h if present, else earliest majorSoon
+      const slSoon = majorSoon.find(m => m.priority >= 100 && m.startMs - now <= 24 * 3600000);
+      return slSoon || majorSoon[0];
+    }
+    const anyMajor = future.find(m => m.priority >= 40);
+    return anyMajor || future[0];
+  }
+
+  function formatShortTime(ms) {
+    try {
+      const d = new Date(ms);
+      return d.toLocaleString(undefined, { weekday: 'short', hour: 'numeric', minute: '2-digit' });
+    } catch { return ''; }
+  }
+
+  function renderUpNextStrip(featuredId) {
+    const strip = document.getElementById('matchUpNextStrip');
+    if (!strip) return;
+    const now = Date.now();
+    const chips = [];
+
+    // Up to 3 active LIVE matches with scores
+    (autoSchedule.live || []).slice(0, 3).forEach(m => {
+      const isActualLive = /live|innings|break|tea|lunch|drinks|stumps/i.test(m.summary || 'live');
+      const label = m.scoreLine || m.shortName || m.name;
+      chips.push(`
+        <div class="shrink-0 bg-surface-950/90 border border-rose-500/40 rounded-xl px-2.5 py-1.5 min-w-[165px] max-w-[240px]">
+          <div class="flex items-center justify-between gap-2 text-[9px] font-bold">
+            <span class="inline-flex items-center gap-1 text-live-500 uppercase"><span class="w-1.5 h-1.5 rounded-full bg-live-500 live-dot"></span>${esc(m.summary || (isActualLive ? 'LIVE' : 'LIVE'))}</span>
+            <span class="text-slate-400 truncate">${esc(m.league)}</span>
+          </div>
+          <p class="text-[11px] font-bold text-white truncate mt-0.5">${esc(label)}</p>
+        </div>
+      `);
+    });
+
+    // Next 3 upcoming matches (excluding the featured countdown match)
+    (autoSchedule.upcoming || []).filter(m => m.startMs > now && m.id !== featuredId).slice(0, 4).forEach(m => {
+      chips.push(`
+        <div class="shrink-0 bg-surface-950/80 border border-slate-700/80 rounded-xl px-2.5 py-1.5 min-w-[155px] max-w-[220px]">
+          <div class="flex items-center justify-between gap-2 text-[9px] font-bold">
+            <span class="text-amber-300 uppercase">UP NEXT</span>
+            <span class="text-slate-400">${esc(formatShortTime(m.startMs))}</span>
+          </div>
+          <p class="text-[11px] font-bold text-slate-100 truncate mt-0.5">${esc(m.shortName || m.name)}</p>
+        </div>
+      `);
+    });
+
+    if (!chips.length) { strip.classList.add('hidden'); return; }
+    strip.classList.remove('hidden');
+    strip.innerHTML = chips.join('');
+  }
+
+  function renderMatchBannerState() {
+    const manual = getManualMatchConfig();
+    const titleEl = document.getElementById('matchTitleText');
+    const venueEl = document.getElementById('matchVenueText');
+    const seriesEl = document.getElementById('matchSeriesText');
+    const badgeEl = document.getElementById('matchBadgeText');
+    const watchBtn = document.getElementById('matchWatchBtn');
+    const cdWrap = document.getElementById('matchCountdownWrap');
+    if (!titleEl) return;
+
+    const customStream = manual && /^https?:\/\//i.test(manual.streamUrl || '');
+    if (watchBtn) watchBtn.classList.toggle('hidden', !customStream);
+
+    // Determine target match: manual override if saved with manualOverride=true, else auto next upcoming match
+    let featured = null;
+    if (manual && manual.manualOverride && manual.title) {
+      featured = {
+        id: 'manual',
+        league: manual.badge || 'CRICKET MATCH',
+        name: manual.title,
+        location: manual.venue || '',
+        startMs: manual.startIso ? new Date(manual.startIso).getTime() : 0,
+        manual: true
+      };
+    } else {
+      featured = pickNextUpcomingMatch();
+    }
+
+    if (!featured) {
+      const liveTop = (autoSchedule.live || [])[0];
+      if (liveTop) {
+        badgeEl.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-live-500 live-dot"></span> LIVE NOW';
+        badgeEl.className = 'inline-flex items-center gap-1 text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-live-500/20 text-live-500 border border-live-500/40';
+        seriesEl.textContent = liveTop.league || 'Live Cricket';
+        titleEl.textContent = liveTop.scoreLine || liveTop.name;
+        venueEl.textContent = liveTop.location || liveTop.summary || '';
+      } else {
+        badgeEl.textContent = '🏏 CRICKET';
+        seriesEl.textContent = 'Auto-Updating Cricket Schedule';
+        titleEl.textContent = 'Check Live Cricket Channels Below';
+        venueEl.textContent = 'Tap ↻ to refresh schedule';
+      }
+      cdWrap.classList.add('hidden');
+      renderUpNextStrip(null);
+      return;
+    }
+
+    seriesEl.textContent = featured.league || 'International Cricket';
+    titleEl.textContent = featured.name;
+    venueEl.textContent = featured.location
+      ? `${featured.location}${featured.startMs ? ' • ' + formatShortTime(featured.startMs) : ''}`
+      : (featured.startMs ? formatShortTime(featured.startMs) : '');
+
+    renderUpNextStrip(featured.id);
+
+    const diff = featured.startMs ? featured.startMs - Date.now() : -1;
+    if (!featured.startMs || isNaN(featured.startMs)) {
+      cdWrap.classList.add('hidden');
+      badgeEl.textContent = `🏏 ${featured.league || 'MATCH'}`;
+      badgeEl.className = 'inline-flex items-center gap-1 text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+      return;
+    }
+
+    if (diff <= 0) {
+      cdWrap.classList.add('hidden');
+      badgeEl.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-live-500 live-dot"></span> LIVE NOW';
+      badgeEl.className = 'inline-flex items-center gap-1 text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-live-500/20 text-live-500 border border-live-500/40';
+      // Auto-advance to the NEXT match once this match has started!
+      if (!featured.manual && Date.now() - lastAdvanceFetch > 30000) {
+        lastAdvanceFetch = Date.now();
+        refreshAutoMatches(false);
+      }
+      return;
+    }
+
+    cdWrap.classList.remove('hidden');
+    badgeEl.textContent = featured.priority >= 100 ? '🇱🇰 NEXT MATCH' : '⏳ NEXT MATCH';
+    badgeEl.className = 'inline-flex items-center gap-1 text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40';
+    document.getElementById('cdDays').textContent = String(Math.floor(diff / 86400000)).padStart(2, '0');
+    document.getElementById('cdHours').textContent = String(Math.floor((diff % 86400000) / 3600000)).padStart(2, '0');
+    document.getElementById('cdMins').textContent = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
+    document.getElementById('cdSecs').textContent = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
+  }
+
   function populateMatchAdminForm() {
-    const cfg = getMatchConfig();
+    const cfg = getManualMatchConfig() || {};
     const set = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
     set('matchBadgeInput', cfg.badge);
     set('matchTitleInput', cfg.title);
@@ -97,26 +339,26 @@
   function saveMatchBannerConfig() {
     const val = (id) => (document.getElementById(id)?.value || '').trim();
     const cfg = {
+      manualOverride: Boolean(val('matchTitleInput')),
       badge: val('matchBadgeInput') || 'CRICKET MATCH',
-      title: val('matchTitleInput') || DEFAULT_MATCH.title,
+      title: val('matchTitleInput'),
       venue: val('matchVenueInput'),
       startIso: document.getElementById('matchDateInput')?.value || '',
       streamUrl: val('matchStreamInput')
     };
     try { localStorage.setItem(STORAGE_MATCH, JSON.stringify(cfg)); } catch {}
-    initLiveMatchBanner();
+    renderMatchBannerState();
     if (typeof window.closeModal === 'function') window.closeModal();
     toast('Match banner updated!');
   }
   function resetMatchBannerConfig() {
     try { localStorage.removeItem(STORAGE_MATCH); } catch {}
     populateMatchAdminForm();
-    initLiveMatchBanner();
-    toast('Match banner reset');
+    refreshAutoMatches(true);
   }
   function playConfiguredMatchStream() {
-    const cfg = getMatchConfig();
-    if (!cfg.streamUrl || !/^https?:\/\//i.test(cfg.streamUrl)) {
+    const cfg = getManualMatchConfig();
+    if (!cfg || !cfg.streamUrl || !/^https?:\/\//i.test(cfg.streamUrl)) {
       if (typeof window.playChannelById === 'function') window.playChannelById('dd-sports-hd');
       return;
     }
@@ -125,43 +367,13 @@
     }
   }
   function initLiveMatchBanner() {
-    const cfg = getMatchConfig();
-    const titleEl = document.getElementById('matchTitleText');
-    const venueEl = document.getElementById('matchVenueText');
-    const badgeEl = document.getElementById('matchBadgeText');
-    const watchBtn = document.getElementById('matchWatchBtn');
-    const cdWrap = document.getElementById('matchCountdownWrap');
-    if (!titleEl) return;
-    titleEl.textContent = cfg.title || DEFAULT_MATCH.title;
-    venueEl.textContent = cfg.venue || '';
-    if (watchBtn) watchBtn.classList.toggle('hidden', !/^https?:\/\//i.test(cfg.streamUrl || ''));
-
+    autoSchedule = loadCachedAutoSchedule();
+    renderMatchBannerState();
+    refreshAutoMatches(false);
     clearInterval(matchCountdownTimer);
-    function tick() {
-      const target = cfg.startIso ? new Date(cfg.startIso).getTime() : 0;
-      if (!target || isNaN(target)) {
-        cdWrap.classList.add('hidden');
-        badgeEl.textContent = `🏏 ${cfg.badge || 'MATCH'}`;
-        badgeEl.className = 'inline-flex items-center gap-1 text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
-        return;
-      }
-      const diff = target - Date.now();
-      if (diff <= 0) {
-        cdWrap.classList.add('hidden');
-        badgeEl.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-live-500 live-dot"></span> LIVE NOW';
-        badgeEl.className = 'inline-flex items-center gap-1 text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-live-500/20 text-live-500 border border-live-500/40';
-        return;
-      }
-      cdWrap.classList.remove('hidden');
-      badgeEl.textContent = `⏳ ${cfg.badge || 'UPCOMING'}`;
-      badgeEl.className = 'inline-flex items-center gap-1 text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-amber-500/20 text-amber-300 border border-amber-400/40';
-      document.getElementById('cdDays').textContent = String(Math.floor(diff / 86400000)).padStart(2, '0');
-      document.getElementById('cdHours').textContent = String(Math.floor((diff % 86400000) / 3600000)).padStart(2, '0');
-      document.getElementById('cdMins').textContent = String(Math.floor((diff % 3600000) / 60000)).padStart(2, '0');
-      document.getElementById('cdSecs').textContent = String(Math.floor((diff % 60000) / 1000)).padStart(2, '0');
-    }
-    tick();
-    matchCountdownTimer = setInterval(tick, 1000);
+    matchCountdownTimer = setInterval(renderMatchBannerState, 1000);
+    clearInterval(autoRefreshTimer);
+    autoRefreshTimer = setInterval(() => refreshAutoMatches(false), 120000);
   }
 
   /* =====================================================
@@ -353,6 +565,7 @@
     resetMatchBannerConfig,
     playConfiguredMatchStream,
     initLiveMatchBanner,
+    refreshAutoMatches,
     openRadioSection,
     closeRadioSection,
     toggleRadioSection,
