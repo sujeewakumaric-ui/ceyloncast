@@ -190,31 +190,12 @@
             <p class="text-[11px] text-slate-400">10 simple games • Game Over → Watch Ad &amp; Continue!</p>
           </div>
         </div>
-        <div class="flex flex-wrap items-center gap-1.5">
-          <button type="button" id="activePlayerNameBadge" onclick="window.CeylonGames && window.CeylonGames.openNameModal(true)" class="text-[11px] font-bold px-2.5 py-2 rounded-xl bg-surface-850 hover:bg-surface-800 border border-slate-700 text-sky-300 active:scale-95 transition">👤 Set Name</button>
-          <button type="button" onclick="window.CeylonGames && window.CeylonGames.openLeaderboard()" class="text-[11px] font-bold px-2.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/30 border border-amber-400/40 text-amber-300 active:scale-95 transition">🏆 Top</button>
-          <button type="button" onclick="window.CeylonGames && window.CeylonGames.close()" class="text-xs font-bold px-3 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 border border-slate-700 text-slate-200 active:scale-95 transition">← Live TV</button>
-        </div>
+        <button type="button" onclick="window.CeylonGames && window.CeylonGames.close()" class="text-xs font-bold px-3 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 border border-slate-700 text-slate-200 active:scale-95 transition">← Live TV</button>
       </div>
 
       <!-- CATALOG -->
       <div id="gamesCatalogView">
         <div id="gamesCatalogGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 sm:gap-3"></div>
-      </div>
-
-      <!-- LEADERBOARD VIEW -->
-      <div id="gamesLeaderboardView" class="hidden bg-surface-900 border border-amber-500/35 rounded-2xl p-3.5 sm:p-5 space-y-3">
-        <div class="flex flex-wrap items-center justify-between gap-2 pb-2.5 border-b border-slate-800">
-          <div class="flex items-center gap-2 flex-wrap">
-            <button type="button" onclick="window.CeylonGames && window.CeylonGames.backToCatalog()" class="text-xs font-bold px-2.5 py-1.5 rounded-lg bg-surface-800 border border-slate-700 text-slate-200 hover:text-white">← Games</button>
-            <h3 class="text-sm sm:text-base font-extrabold text-white">🏆 High Scores</h3>
-            <span id="leaderboardModeBadge" class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-500/15 text-amber-300 border border-amber-400/30">Local</span>
-          </div>
-          <select id="leaderboardGameFilter" onchange="window.CeylonGames && window.CeylonGames.renderLeaderboard()" class="bg-surface-850 border border-slate-700 rounded-xl px-2.5 py-1.5 text-xs font-semibold text-white">
-            <option value="overall">🌟 Overall Total</option>
-          </select>
-        </div>
-        <div id="leaderboardList" class="space-y-1.5 max-h-[420px] overflow-y-auto"></div>
       </div>
 
       <!-- ACTIVE GAME STAGE -->
@@ -540,22 +521,6 @@
     </div>
   </div>
 
-  <!-- UNIQUE PLAYER NAME MODAL (MINI GAMES) -->
-  <div id="playerNameModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
-    <div class="bg-surface-900 border border-amber-500/40 rounded-2xl w-full max-w-sm shadow-2xl overflow-hidden">
-      <div class="px-4 py-3 bg-surface-850 border-b border-slate-800 flex items-center justify-between">
-        <h3 class="text-sm font-extrabold text-white">🎮 Player Name</h3>
-        <button id="playerNameCancelBtn" type="button" onclick="document.getElementById('playerNameModal').classList.add('hidden')" class="hidden text-slate-400 hover:text-white text-sm px-1">✕</button>
-      </div>
-      <div class="p-4 space-y-3">
-        <p class="text-xs text-slate-300">High scores Leaderboard එකට ඔබේ unique නමක් දාන්න (එකම නම දෙන්නෙක්ට බැහැ).</p>
-        <input id="playerNameInput" type="text" maxlength="16" placeholder="e.g. Kasun_LK" onkeydown="if(event.key==='Enter') window.CeylonGames && window.CeylonGames.submitPlayerName()" class="w-full bg-surface-850 border border-slate-700 rounded-xl px-3.5 py-2.5 text-sm font-semibold text-white placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-amber-400" />
-        <p id="playerNameError" class="hidden text-xs font-semibold text-rose-300 bg-rose-500/15 border border-rose-500/30 rounded-xl px-3 py-2"></p>
-        <button id="playerNameSaveBtn" type="button" onclick="window.CeylonGames && window.CeylonGames.submitPlayerName()" class="w-full py-2.5 rounded-xl text-sm font-extrabold bg-amber-500 hover:bg-amber-400 active:scale-95 text-black transition">Save &amp; Play 🎮</button>
-      </div>
-    </div>
-  </div>
-
   <!-- REWARDED AD CONTINUE MODAL (FOR MINI GAMES) -->
   <div id="rewardedAdModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/85 backdrop-blur-sm">
     <div class="bg-surface-900 border border-amber-500/40 rounded-2xl w-full max-w-md shadow-2xl overflow-hidden">
@@ -605,11 +570,6 @@
         belowPlayer: { mode: 'telegram', title: 'Join CeylonCast Telegram', cta: 'Join' },
         footer: { mode: 'script', title: 'Partner Offer', cta: 'Open' }
       }
-    };
-
-    // Global cross-device leaderboard (paste your free Firebase Realtime Database URL here to sync across all players!)
-    const LEADERBOARD_CONFIG = {
-      firebaseUrl: '' // e.g. 'https://ceyloncast-games-default-rtdb.firebaseio.com'
     };
 
     const CATEGORY_PLAYLISTS = {
