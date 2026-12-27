@@ -119,6 +119,11 @@
 
     .safe-bottom { padding-bottom: env(safe-area-inset-bottom, 0px); }
     .safe-top { padding-top: env(safe-area-inset-top, 0px); }
+    @keyframes eqBounce { 0%, 100% { transform: scaleY(0.35); } 50% { transform: scaleY(1); } }
+    .eq-bar { display: inline-block; width: 3px; height: 14px; border-radius: 99px; background: #10b981; transform-origin: bottom; animation: eqBounce 0.7s ease-in-out infinite; }
+    .eq-bar:nth-child(2) { animation-delay: 0.15s; }
+    .eq-bar:nth-child(3) { animation-delay: 0.3s; }
+    .eq-paused .eq-bar { animation: none; transform: scaleY(0.3); opacity: 0.5; }
   </style>
 </head>
 <body class="bg-surface-950 text-slate-100 font-sans antialiased min-h-screen flex flex-col pb-20 sm:pb-0">
@@ -151,7 +156,12 @@
         </div>
       </div>
 
-      <button id="gamesNavBtn" onclick="window.CeylonGames && (document.getElementById('gamesSection').classList.contains('hidden') ? window.CeylonGames.open() : window.CeylonGames.close())" class="shrink-0 inline-flex items-center gap-1 bg-surface-850 hover:bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-bold px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl active:scale-95 transition">
+      <button id="radioNavBtn" onclick="toggleRadioSection()" class="shrink-0 inline-flex items-center gap-1 bg-surface-850 hover:bg-emerald-500/20 border border-emerald-500/40 text-emerald-300 text-xs font-bold px-2.5 sm:px-3 py-1.5 sm:py-2 rounded-xl active:scale-95 transition" title="Sri Lankan FM Radio">
+        <span>📻</span>
+        <span class="hidden md:inline">Radio</span>
+      </button>
+
+      <button id="gamesNavBtn" onclick="window.CeylonGames && (closeRadioSection(), document.getElementById('gamesSection').classList.contains('hidden') ? window.CeylonGames.open() : window.CeylonGames.close())" class="shrink-0 inline-flex items-center gap-1 bg-surface-850 hover:bg-amber-500/20 border border-amber-500/40 text-amber-300 text-xs font-bold px-2.5 sm:px-3.5 py-1.5 sm:py-2 rounded-xl active:scale-95 transition">
         <span>🎮</span>
         <span class="hidden sm:inline">Games (10)</span>
       </button>
@@ -232,6 +242,23 @@
           </div>
         </div>
       </div>
+    </section>
+
+    <!-- SRI LANKAN FM RADIO SECTION -->
+    <section id="radioSection" class="hidden space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2 bg-surface-900 border border-emerald-500/35 rounded-2xl p-3 sm:p-4">
+        <div class="flex items-center gap-2.5">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-emerald-500 to-teal-600 flex items-center justify-center text-lg shadow">📻</div>
+          <div>
+            <h2 class="text-sm sm:text-lg font-extrabold text-white">Sri Lankan FM Radio</h2>
+            <p class="text-[11px] text-slate-400">Live audio • Background play while browsing TV or playing Games!</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeRadioSection()" class="text-xs font-bold px-3 py-2 rounded-xl bg-surface-800 hover:bg-surface-700 border border-slate-700 text-slate-200 active:scale-95 transition">← Live TV</button>
+      </div>
+
+      <div id="radioLangPills" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5"></div>
+      <div id="radioGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-2.5 sm:gap-3"></div>
     </section>
 
     <div id="tvViewWrapper" class="space-y-4 sm:space-y-6">
@@ -318,6 +345,26 @@
         </div>
 
         <div id="cricketEventsGrid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5 sm:gap-3">
+          <!-- LIVE MATCH BANNER & COUNTDOWN (EDITABLE IN #admin -> Match) -->
+          <div id="liveMatchBanner" class="sm:col-span-2 lg:col-span-3 bg-gradient-to-r from-emerald-950/60 via-surface-850 to-indigo-950/60 border border-emerald-500/40 rounded-2xl p-3.5 sm:p-4 flex flex-col md:flex-row md:items-center justify-between gap-3">
+            <div class="space-y-1 min-w-0">
+              <div class="flex flex-wrap items-center gap-2">
+                <span id="matchBadgeText" class="inline-flex items-center gap-1 text-[9px] font-extrabold uppercase tracking-wider px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 border border-emerald-400/40">🏏 MATCH</span>
+                <span id="matchVenueText" class="text-[11px] font-medium text-slate-400 truncate"></span>
+              </div>
+              <h3 id="matchTitleText" class="text-sm sm:text-lg font-extrabold text-white truncate">Sri Lanka vs India — Live Cricket</h3>
+            </div>
+            <div class="flex flex-wrap items-center gap-2.5 shrink-0">
+              <div id="matchCountdownWrap" class="flex items-center gap-1.5 text-center">
+                <div class="bg-surface-950/90 border border-slate-700/80 rounded-xl px-2.5 py-1.5 min-w-[46px]"><div id="cdDays" class="text-sm sm:text-base font-black text-white leading-none">00</div><div class="text-[8px] font-bold text-slate-400 uppercase mt-0.5">Days</div></div>
+                <div class="bg-surface-950/90 border border-slate-700/80 rounded-xl px-2.5 py-1.5 min-w-[46px]"><div id="cdHours" class="text-sm sm:text-base font-black text-white leading-none">00</div><div class="text-[8px] font-bold text-slate-400 uppercase mt-0.5">Hrs</div></div>
+                <div class="bg-surface-950/90 border border-slate-700/80 rounded-xl px-2.5 py-1.5 min-w-[46px]"><div id="cdMins" class="text-sm sm:text-base font-black text-white leading-none">00</div><div class="text-[8px] font-bold text-slate-400 uppercase mt-0.5">Min</div></div>
+                <div class="bg-surface-950/90 border border-slate-700/80 rounded-xl px-2.5 py-1.5 min-w-[46px]"><div id="cdSecs" class="text-sm sm:text-base font-black text-amber-300 leading-none">00</div><div class="text-[8px] font-bold text-slate-400 uppercase mt-0.5">Sec</div></div>
+              </div>
+              <button id="matchWatchBtn" type="button" onclick="playConfiguredMatchStream()" class="hidden text-xs font-extrabold px-4 py-2.5 rounded-xl bg-rose-600 hover:bg-rose-500 active:scale-95 text-white shadow-lg shadow-rose-600/30 transition">▶ Watch Match</button>
+            </div>
+          </div>
+
           <div class="sm:col-span-2 lg:col-span-3 bg-gradient-to-br from-rose-950/50 via-surface-850 to-amber-950/30 border border-rose-500/35 rounded-2xl p-3.5 sm:p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
             <div class="space-y-1 min-w-0">
               <div class="flex items-center gap-2">
@@ -403,16 +450,40 @@
       </div>
     </section>
 
-    <!-- MINI GAMES PROMO BAR -->
-    <section class="bg-gradient-to-r from-amber-950/50 via-surface-900 to-rose-950/40 border border-amber-500/35 rounded-2xl p-3 sm:p-4 flex flex-wrap items-center justify-between gap-2.5">
-      <div class="flex items-center gap-2.5 min-w-0">
-        <span class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-xl shrink-0">🎮</span>
-        <div class="min-w-0">
-          <h3 class="text-xs sm:text-sm font-extrabold text-white truncate">Mini Games (10 Free Games)</h3>
-          <p class="text-[11px] text-slate-300 truncate">Cricket Catch, Snake, Dino Jump, Bubble Pop, Pong Pro &amp; more!</p>
+    <!-- RADIO & MINI GAMES PROMO BARS -->
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-2.5 sm:gap-3">
+      <section class="bg-gradient-to-r from-emerald-950/55 via-surface-900 to-teal-950/40 border border-emerald-500/35 rounded-2xl p-3 sm:p-4 flex items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/40 flex items-center justify-center text-xl shrink-0">📻</span>
+          <div class="min-w-0">
+            <h3 class="text-xs sm:text-sm font-extrabold text-white truncate">Sri Lankan Radio (FM Live)</h3>
+            <p class="text-[11px] text-slate-300 truncate">Hiru, Shaa, Sun, Kiss, Gold &amp; more — low data!</p>
+          </div>
         </div>
+        <button type="button" onclick="openRadioSection()" class="shrink-0 text-xs font-extrabold px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black active:scale-95 shadow-md shadow-emerald-500/20 transition">Listen →</button>
+      </section>
+
+      <section class="bg-gradient-to-r from-amber-950/50 via-surface-900 to-rose-950/40 border border-amber-500/35 rounded-2xl p-3 sm:p-4 flex items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <span class="w-10 h-10 rounded-xl bg-amber-500/20 border border-amber-400/40 flex items-center justify-center text-xl shrink-0">🎮</span>
+          <div class="min-w-0">
+            <h3 class="text-xs sm:text-sm font-extrabold text-white truncate">Mini Games (10 Free Games)</h3>
+            <p class="text-[11px] text-slate-300 truncate">Cricket Catch, Snake, Dino Jump, Bubble Pop &amp; more!</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeRadioSection(); window.CeylonGames && window.CeylonGames.open()" class="shrink-0 text-xs font-extrabold px-3.5 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black active:scale-95 shadow-md shadow-amber-500/20 transition">Play →</button>
+      </section>
+    </div>
+
+    <!-- RECENTLY WATCHED ROW -->
+    <section id="recentlyWatchedSection" class="hidden space-y-2">
+      <div class="flex items-center justify-between">
+        <div class="flex items-center gap-2">
+          <h2 class="text-sm sm:text-base font-bold text-white">🕒 Recently Watched</h2>
+        </div>
+        <button type="button" onclick="clearRecentlyWatched()" class="text-[11px] font-semibold text-slate-400 hover:text-rose-400 transition">Clear</button>
       </div>
-      <button type="button" onclick="window.CeylonGames && window.CeylonGames.open()" class="shrink-0 text-xs font-extrabold px-4 py-2 rounded-xl bg-amber-500 hover:bg-amber-400 text-black active:scale-95 shadow-md shadow-amber-500/20 transition">Play Games →</button>
+      <div id="recentlyWatchedList" class="flex items-center gap-2 overflow-x-auto no-scrollbar pb-1"></div>
     </section>
 
     <!-- QUICK SYNC & CATEGORY PILLS -->
@@ -465,13 +536,34 @@
   <!-- MOBILE BOTTOM NAV -->
   <nav class="sm:hidden fixed bottom-0 inset-x-0 z-40 bg-surface-900/95 backdrop-blur-md border-t border-slate-800/90 safe-bottom">
     <div class="grid grid-cols-5 h-14 text-[10px] font-semibold">
-      <button onclick="window.CeylonGames && window.CeylonGames.close(); setCategory('All'); window.scrollTo({top:0, behavior:'smooth'})" id="nav-All" class="flex flex-col items-center justify-center gap-0.5 text-rose-500"><span>All</span></button>
-      <button onclick="window.CeylonGames && window.CeylonGames.close(); setCategory('Sri Lanka')" id="nav-Sri Lanka" class="flex flex-col items-center justify-center gap-0.5 text-slate-400"><span>🇱🇰 LK</span></button>
-      <button onclick="window.CeylonGames && window.CeylonGames.close(); setCategory('Sports')" id="nav-Sports" class="flex flex-col items-center justify-center gap-0.5 text-slate-400"><span>⚽ Sports</span></button>
-      <button onclick="window.CeylonGames && window.CeylonGames.close(); setCategory('Favorites')" id="nav-Favorites" class="flex flex-col items-center justify-center gap-0.5 text-slate-400"><span>♥ Saved</span></button>
-      <button onclick="window.CeylonGames && window.CeylonGames.open()" id="nav-Games" class="flex flex-col items-center justify-center gap-0.5 text-slate-400"><span>🎮 Games</span></button>
+      <button onclick="closeRadioSection(); window.CeylonGames && window.CeylonGames.close(); setCategory('All'); window.scrollTo({top:0, behavior:'smooth'})" id="nav-All" class="flex flex-col items-center justify-center gap-0.5 text-rose-500"><span>📺 All</span></button>
+      <button onclick="closeRadioSection(); window.CeylonGames && window.CeylonGames.close(); setCategory('Sri Lanka'); window.scrollTo({top:0, behavior:'smooth'})" id="nav-Sri Lanka" class="flex flex-col items-center justify-center gap-0.5 text-slate-400"><span>🇱🇰 LK</span></button>
+      <button onclick="closeRadioSection(); window.CeylonGames && window.CeylonGames.close(); setCategory('Cricket'); window.scrollTo({top:0, behavior:'smooth'})" id="nav-Sports" class="flex flex-col items-center justify-center gap-0.5 text-slate-400"><span>🏏 Cricket</span></button>
+      <button onclick="openRadioSection()" id="nav-Radio" class="flex flex-col items-center justify-center gap-0.5 text-slate-400"><span>📻 Radio</span></button>
+      <button onclick="closeRadioSection(); window.CeylonGames && window.CeylonGames.open()" id="nav-Games" class="flex flex-col items-center justify-center gap-0.5 text-slate-400"><span>🎮 Games</span></button>
     </div>
   </nav>
+
+  <!-- PERSISTENT FLOATING MINI RADIO PLAYER -->
+  <audio id="radioAudio" preload="none"></audio>
+  <div id="miniRadioPlayer" class="hidden fixed bottom-16 sm:bottom-4 left-3 right-3 sm:left-auto sm:right-5 sm:w-96 z-40 bg-surface-900/98 backdrop-blur-md border border-emerald-500/50 rounded-2xl p-2.5 shadow-2xl shadow-black/60 flex items-center justify-between gap-2.5">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <div id="miniRadioIcon" class="w-10 h-10 rounded-xl bg-surface-800 border border-slate-700 flex items-center justify-center text-xs font-extrabold text-emerald-300 shrink-0 overflow-hidden">FM</div>
+      <div class="min-w-0">
+        <div class="flex items-center gap-1.5">
+          <p id="miniRadioName" class="text-xs font-bold text-white truncate">Radio Station</p>
+          <span id="miniRadioEq" class="inline-flex items-end gap-0.5 h-3.5 shrink-0"><span class="eq-bar"></span><span class="eq-bar"></span><span class="eq-bar"></span></span>
+        </div>
+        <p id="miniRadioStatus" class="text-[10px] text-emerald-400 font-semibold truncate">Playing Live</p>
+      </div>
+    </div>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <input id="miniRadioVol" type="range" min="0" max="1" step="0.05" value="0.9" oninput="setRadioVolume(this.value)" class="hidden sm:block w-14 accent-emerald-500" aria-label="Volume" />
+      <button id="miniRadioPlayBtn" type="button" onclick="toggleRadioPlayPause()" class="w-9 h-9 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-sm font-bold flex items-center justify-center active:scale-95 transition">⏸</button>
+      <a id="miniRadioDirectLink" href="#" target="_blank" rel="noopener noreferrer" class="w-8 h-9 rounded-xl bg-surface-800 border border-slate-700 text-sky-300 text-xs font-bold flex items-center justify-center" title="Open stream directly">↗</a>
+      <button type="button" onclick="stopRadio()" class="w-8 h-9 rounded-xl bg-surface-800 hover:bg-rose-600/30 border border-slate-700 text-slate-300 text-xs font-bold flex items-center justify-center" title="Stop Radio">✕</button>
+    </div>
+  </div>
 
   <!-- ADMIN MODAL (#admin) -->
   <div id="m3uModal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
@@ -480,10 +572,11 @@
         <h3 class="text-base font-bold text-white">Admin — Streams & Delete</h3>
         <button onclick="closeModal()" class="text-slate-400 hover:text-white p-1">✕</button>
       </div>
-      <div class="flex border-b border-slate-800 px-5 pt-2 gap-4 text-xs sm:text-sm font-semibold">
-        <button id="tabBtnUrl" onclick="switchModalTab('url')" class="pb-2.5 border-b-2 border-rose-500 text-white">M3U URL / File</button>
-        <button id="tabBtnSingle" onclick="switchModalTab('single')" class="pb-2.5 border-b-2 border-transparent text-slate-400">Direct .m3u8</button>
-        <button id="tabBtnManage" onclick="switchModalTab('manage')" class="pb-2.5 border-b-2 border-transparent text-slate-400">Delete Dead</button>
+      <div class="flex border-b border-slate-800 px-5 pt-2 gap-3 text-xs sm:text-sm font-semibold overflow-x-auto no-scrollbar">
+        <button id="tabBtnUrl" onclick="switchModalTab('url')" class="shrink-0 pb-2.5 border-b-2 border-rose-500 text-white">M3U URL</button>
+        <button id="tabBtnSingle" onclick="switchModalTab('single')" class="shrink-0 pb-2.5 border-b-2 border-transparent text-slate-400">Direct .m3u8</button>
+        <button id="tabBtnMatch" onclick="switchModalTab('match')" class="shrink-0 pb-2.5 border-b-2 border-transparent text-slate-400">🏏 Match</button>
+        <button id="tabBtnManage" onclick="switchModalTab('manage')" class="shrink-0 pb-2.5 border-b-2 border-transparent text-slate-400">Delete Dead</button>
       </div>
       <div class="p-5 overflow-y-auto space-y-4">
         <div id="tabContentUrl" class="space-y-4">
@@ -502,6 +595,19 @@
           <input id="singleUrlInput" type="url" placeholder="https://example.com/live/index.m3u8" class="w-full bg-surface-850 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white" />
           <select id="singleCategoryInput" class="w-full bg-surface-850 border border-slate-700 rounded-xl px-3 py-2.5 text-sm text-white"></select>
           <button onclick="handleAddSingleStream()" class="w-full bg-rose-600 text-white text-sm font-semibold py-2.5 rounded-xl">Save & Watch</button>
+        </div>
+
+        <div id="tabContentMatch" class="hidden space-y-3">
+          <p class="text-[11px] text-slate-400">Update the Live Cricket Countdown Banner &amp; optional official <code>.m3u8</code> stream URL (saved on this device).</p>
+          <input id="matchBadgeInput" type="text" placeholder="Badge (e.g. T20I SERIES)" class="w-full bg-surface-850 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+          <input id="matchTitleInput" type="text" placeholder="Match Title (e.g. Sri Lanka vs India)" class="w-full bg-surface-850 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+          <input id="matchVenueInput" type="text" placeholder="Venue / Note (e.g. Colombo • 7:00 PM IST)" class="w-full bg-surface-850 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+          <input id="matchDateInput" type="datetime-local" class="w-full bg-surface-850 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+          <input id="matchStreamInput" type="url" placeholder="Official .m3u8 stream URL (optional)" class="w-full bg-surface-850 border border-slate-700 rounded-xl px-3 py-2 text-xs text-white" />
+          <div class="flex gap-2">
+            <button type="button" onclick="saveMatchBannerConfig()" class="flex-1 bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold py-2.5 rounded-xl">Save Match</button>
+            <button type="button" onclick="resetMatchBannerConfig()" class="bg-surface-800 border border-slate-700 text-slate-200 text-xs font-semibold px-4 py-2.5 rounded-xl">Reset</button>
+          </div>
         </div>
 
         <div id="tabContentManage" class="hidden space-y-3">
@@ -1022,7 +1128,7 @@
     }
 
     function clearSearch() { searchInput.value = ''; searchQuery = ''; clearSearchBtn.classList.add('hidden'); renderChannels(); }
-    function resetFilters() { window.CeylonGames && window.CeylonGames.close(); activeCategory = 'All'; clearSearch(); renderCategoryPills(); renderChannels(); }
+    function resetFilters() { closeRadioSection(); window.CeylonGames && window.CeylonGames.close(); activeCategory = 'All'; clearSearch(); renderCategoryPills(); renderChannels(); }
 
     function getFilteredChannels() {
       const filtered = channels.filter(ch => {
@@ -1107,6 +1213,8 @@
     }
 
     function playChannel(channel) {
+      if (typeof window.pauseRadioIfPlaying === 'function') window.pauseRadioIfPlaying();
+      if (typeof window.addRecentlyWatched === 'function') window.addRecentlyWatched(channel);
       currentChannel = channel;
       playerSection.classList.remove('hidden');
       updateNowPlayingUI();
@@ -1270,14 +1378,18 @@
     function openModal() { if (!isAdminMode()) return; document.getElementById('m3uModal').classList.remove('hidden'); renderAdminManageList(); }
     function closeModal() { document.getElementById('m3uModal').classList.add('hidden'); }
     function switchModalTab(tab) {
-      const isUrl = tab === 'url', isSingle = tab === 'single', isManage = tab === 'manage';
+      const isUrl = tab === 'url', isSingle = tab === 'single', isMatch = tab === 'match', isManage = tab === 'manage';
       document.getElementById('tabContentUrl').classList.toggle('hidden', !isUrl);
       document.getElementById('tabContentSingle').classList.toggle('hidden', !isSingle);
+      document.getElementById('tabContentMatch')?.classList.toggle('hidden', !isMatch);
       document.getElementById('tabContentManage').classList.toggle('hidden', !isManage);
-      document.getElementById('tabBtnUrl').className = isUrl ? 'pb-2.5 border-b-2 border-rose-500 text-white' : 'pb-2.5 border-b-2 border-transparent text-slate-400';
-      document.getElementById('tabBtnSingle').className = isSingle ? 'pb-2.5 border-b-2 border-rose-500 text-white' : 'pb-2.5 border-b-2 border-transparent text-slate-400';
-      document.getElementById('tabBtnManage').className = isManage ? 'pb-2.5 border-b-2 border-rose-500 text-white' : 'pb-2.5 border-b-2 border-transparent text-slate-400';
+      document.getElementById('tabBtnUrl').className = isUrl ? 'shrink-0 pb-2.5 border-b-2 border-rose-500 text-white' : 'shrink-0 pb-2.5 border-b-2 border-transparent text-slate-400';
+      document.getElementById('tabBtnSingle').className = isSingle ? 'shrink-0 pb-2.5 border-b-2 border-rose-500 text-white' : 'shrink-0 pb-2.5 border-b-2 border-transparent text-slate-400';
+      const matchBtn = document.getElementById('tabBtnMatch');
+      if (matchBtn) matchBtn.className = isMatch ? 'shrink-0 pb-2.5 border-b-2 border-rose-500 text-white' : 'shrink-0 pb-2.5 border-b-2 border-transparent text-slate-400';
+      document.getElementById('tabBtnManage').className = isManage ? 'shrink-0 pb-2.5 border-b-2 border-rose-500 text-white' : 'shrink-0 pb-2.5 border-b-2 border-transparent text-slate-400';
       if (isManage) renderAdminManageList();
+      if (isMatch && typeof window.populateMatchAdminForm === 'function') window.populateMatchAdminForm();
     }
 
     function renderAdminManageList() {
@@ -1331,5 +1443,6 @@
   <!-- Small floating popup / Social Bar ad on site open (popunder click-hijack script stays removed) -->
   <script data-cfasync="false" src="https://bicea.org/14/f8a50874bdc03344b2a428c9cb0937bc"></script>
   <script src="games.js" defer></script>
+  <script src="extras.js" defer></script>
 </body>
 </html>
