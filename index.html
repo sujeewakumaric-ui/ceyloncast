@@ -6,6 +6,14 @@
   <meta name="theme-color" content="#0d111a" />
   <meta name="mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-title" content="CeylonCast" />
+  <meta property="og:title" content="CeylonCast — Live TV, Cricket, Radio & Games" />
+  <meta property="og:description" content="Watch Live TV, Cricket Match Countdowns & Scores, Sri Lankan FM Radio, and 10 Free Mini Games!" />
+  <meta property="og:image" content="https://sujeewakumaric-ui.github.io/ceyloncast/icon-512.png" />
+  <meta property="og:url" content="https://sujeewakumaric-ui.github.io/ceyloncast/" />
+  <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png" />
+  <link rel="apple-touch-icon" href="icon-192.png" />
   <title>CeylonCast — Live TV & Sports</title>
 
   <script src="https://cdn.tailwindcss.com"></script>
@@ -531,8 +539,9 @@
   <footer class="border-t border-slate-800/80 bg-surface-900/60 mt-6">
     <div class="max-w-7xl mx-auto px-3 sm:px-6 pt-3 space-y-3">
       <div id="ad-footer-banner" class="ad-slot ad-slot-footer-large w-full rounded-xl flex items-center justify-center p-2"></div>
-      <div class="pb-4 flex flex-col sm:flex-row items-center justify-between gap-1 text-[11px] sm:text-xs text-slate-500">
+      <div class="pb-4 flex flex-col sm:flex-row items-center justify-between gap-2 text-[11px] sm:text-xs text-slate-500">
         <p><strong class="text-slate-300">CeylonCast</strong> — Mobile Live Streaming Portal</p>
+        <a href="https://github.com/sujeewakumaric-ui/ceyloncast/releases/download/latest/CeylonCast.apk" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-emerald-600/20 hover:bg-emerald-600/35 border border-emerald-500/40 text-emerald-300 font-bold transition">📲 Download Android App (.APK)</a>
         <p>HLS (.m3u8) & public IPTV (.m3u)</p>
       </div>
     </div>
@@ -1449,5 +1458,10 @@
   <script data-cfasync="false" src="https://bicea.org/14/f8a50874bdc03344b2a428c9cb0937bc"></script>
   <script src="games.js" defer></script>
   <script src="extras.js" defer></script>
+  <script>
+    if ('serviceWorker' in navigator) {
+      window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    }
+  </script>
 </body>
 </html>
