@@ -184,7 +184,16 @@
   <!-- MAIN -->
   <main class="flex-1 max-w-7xl w-full mx-auto px-3 sm:px-6 py-3 sm:py-5 space-y-4 sm:space-y-6">
 
-    <div id="ad-top-banner" class="ad-slot w-full rounded-xl overflow-hidden flex items-center justify-center"></div>
+    <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+      <div id="ad-top-banner" class="ad-slot w-full rounded-xl overflow-hidden flex items-center justify-center"></div>
+      <a id="topApkBanner" href="https://github.com/sujeewakumaric-ui/ceyloncast/releases/download/latest/CeylonCast.apk" target="_blank" rel="noopener noreferrer" data-no-ad="true" class="w-full h-[38px] px-3 py-1 bg-gradient-to-r from-emerald-950/95 via-surface-900 to-teal-950/90 border border-emerald-500/45 hover:border-emerald-400 rounded-xl flex items-center justify-between gap-2 overflow-hidden whitespace-nowrap transition active:scale-[0.99]">
+        <div class="flex items-center gap-1.5 min-w-0">
+          <span class="shrink-0 text-[9px] font-extrabold uppercase px-1.5 py-0.5 rounded bg-emerald-500/20 text-emerald-300 border border-emerald-400/35">APK</span>
+          <span class="text-[11px] sm:text-xs font-bold text-white truncate">Get CeylonCast Android App (21 KB)</span>
+        </div>
+        <span class="shrink-0 text-[10px] sm:text-[11px] font-extrabold bg-emerald-600 hover:bg-emerald-500 text-white px-2.5 py-0.5 rounded-md whitespace-nowrap">Download ↓</span>
+      </a>
+    </div>
 
     <!-- COMPACT PASSIVE TOP LIVE AD BOX (SANDBOXED - NO CLICK HIJACKING) -->
     <div id="ad-top-live-slot" class="hidden w-full rounded-xl overflow-hidden bg-surface-900 border border-slate-700/80 shadow-md">
@@ -1461,6 +1470,11 @@
   <script>
     if ('serviceWorker' in navigator) {
       window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));
+    }
+    // Hide the "Download APK" top banner when already running inside the Android APK WebView
+    if (/; wv\)/i.test(navigator.userAgent)) {
+      const apkBar = document.getElementById('topApkBanner');
+      if (apkBar) apkBar.classList.add('hidden');
     }
   </script>
 </body>
